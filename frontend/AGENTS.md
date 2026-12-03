@@ -66,3 +66,10 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 ### Regras
 - Cores sempre por variável CSS (`var(--azul)`, `var(--laranja)`…) — nunca hex solto em componente novo.
 - Não criar botão/estilo de ícone local na página: reutilizar `Button`/`IconButton`.
+
+## Conclusão de projetos (03/12/2026)
+- **Zona "Concluir"** no fim do kanban: arrastar um card para lá abre a confirmação; confirmando, o pedido recebe `concluidoEm` (e a etapa atual ganha `concluidoEm = hoje`).
+- Cards na **última etapa** (Obra e pós-obra) também têm um botão de concluir no rodapé.
+- Pedidos concluídos **saem do kanban** e aparecem na seção **Concluídos** (lista com cliente, etapa, data e responsáveis), com ações **Reabrir** (`concluidoEm = null`, volta para a etapa anterior) e Excluir.
+- `moverPedido()` ignora pedidos concluídos (retorna `null`); reabra antes de mover.
+- A Agenda não mostra prazos de pedidos concluídos.
