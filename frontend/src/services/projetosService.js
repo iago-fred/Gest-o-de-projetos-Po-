@@ -155,6 +155,7 @@ export async function createPedido(data) {
         concluida: Boolean(tarefa.concluida),
       })),
     etapas: normalizarEtapas(data.prazosEtapas),
+    concluidoEm: null,
     criadoEm: agora,
     atualizadoEm: agora,
   };
@@ -213,7 +214,7 @@ export async function moverPedido(id, novaEtapaId) {
   let atualizado = null;
 
   pedidos = pedidos.map((pedido) => {
-    if (pedido.id !== id) return pedido;
+    if (pedido.id !== id || pedido.concluidoEm) return pedido;
 
     const indiceAtual = ETAPAS.findIndex((etapa) => etapa.id === pedido.etapaAtual);
     const etapas = normalizarEtapas(pedido.etapas);
@@ -245,6 +246,49 @@ export async function moverPedido(id, novaEtapaId) {
     return atualizado;
   });
 
+  salvar(pedidos);
+  return atualizado ? copiar(atualizado) : null;
+}
+
+// Conclui o pedido: ele sai do kanban e passa a aparecer na lista de concluídos.
+// A etapa atual (onde o card estava) é marcada como concluída hoje.
+export async function concluirPedido(id) {
+  let atualizado = null;
+  pedidos = pedidos.map((pedido) => {
+    if (pedido.id !== id) return pedido;
+    const base = copiar(pedido);
+    const etapas = normalizarEtapas(base.etapas);
+    if (!etapas[base.etapaAtual].concluidoEm) {
+      etapas[base.etapaAtual].concluidoEm = hojeISO();
+    }
+    atualizado = {
+      ...base,
+      etapas,
+      concluidoEm: new Date().toISOString(),
+      atualizadoEm: new Date().toISOString(),
+    };
+    return atualizado;
+  });
+  salvar(pedidos);
+  return atualizado ? copiar(atualizado) : null;
+}
+
+// Reabre um pedido concluído: volta para o kanban na etapa em que foi concluído.
+export async function reabrirPedido(id) {
+  let atualizado = null;
+  pedidos = pedidos.map((pedido) => {
+    if (pedido.id !== id) return pedido;
+    const base = copiar(pedido);
+    const etapas = normalizarEtapas(base.etapas);
+    etapas[base.etapaAtual].concluidoEm = null;
+    atualizado = {
+      ...base,
+      etapas,
+      concluidoEm: null,
+      atualizadoEm: new Date().toISOString(),
+    };
+    return atualizado;
+  });
   salvar(pedidos);
   return atualizado ? copiar(atualizado) : null;
 }

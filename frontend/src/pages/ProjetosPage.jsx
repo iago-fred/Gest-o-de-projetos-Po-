@@ -8,6 +8,7 @@ import {
   ListChecks,
   Pencil,
   Plus,
+  RotateCcw,
   Trash2,
   Users,
 } from "lucide-react";
@@ -20,10 +21,12 @@ import IconButton from "../components/ui/IconButton";
 import Modal from "../components/ui/Modal";
 import {
   ETAPAS,
+  concluirPedido,
   createPedido,
   deletePedido,
   listPedidos,
   moverPedido,
+  reabrirPedido,
   updatePedido,
 } from "../services/projetosService";
 import { listContatos } from "../services/contatosService";
@@ -51,9 +54,97 @@ const BoardScroll = styled.div`
 
 const Board = styled.div`
   display: grid;
-  grid-template-columns: repeat(${ETAPAS.length}, minmax(250px, 1fr));
+  grid-template-columns: repeat(${ETAPAS.length}, minmax(250px, 1fr)) 230px;
   gap: 14px;
   min-width: max-content;
+`;
+
+const ZonaConcluir = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed ${({ $alvo }) => ($alvo ? "var(--success)" : "#c9d5c9")};
+  border-radius: var(--radius-lg);
+  background-color: ${({ $alvo }) => ($alvo ? "var(--success-soft)" : "#f1f0e8")};
+  min-height: 220px;
+  transition: background-color 0.15s, border-color 0.15s;
+`;
+
+const ZonaIcone = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--success-soft);
+  color: var(--success);
+`;
+
+const ZonaTexto = styled.p`
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  text-align: center;
+`;
+
+const ConcluidosLista = styled.ul`
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+`;
+
+const ConcluidoRow = styled.li`
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--border-color);
+
+  &:last-child {
+    border-bottom: none;
+  }
+`;
+
+const ConcluidoInfo = styled.div`
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  strong {
+    font-size: 0.95rem;
+    color: var(--text-primary);
+  }
+`;
+
+const ConcluidoMeta = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+`;
+
+const ConcluidoAcoes = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+`;
+
+const Badge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background-color: var(--success-soft);
+  color: var(--success);
 `;
 
 const Column = styled.section`
@@ -457,6 +548,7 @@ export default function ProjetosPage() {
   const [form, setForm] = useState(formInicial);
   const [erro, setErro] = useState("");
   const [colunaAlvo, setColunaAlvo] = useState(null);
+  const [concluirTarget, setConcluirTarget] = useState(null);
   const [arrastandoId, setArrastandoId] = useState(null);
   const arrastandoRef = useRef(null);
 
@@ -593,6 +685,18 @@ export default function ProjetosPage() {
     await aplicarMovimento(pedido.id, proxima.id);
   }
 
+  async function confirmarConclusao() {
+    if (!concluirTarget) return;
+    const atualizado = await concluirPedido(concluirTarget.id);
+    setPedidos((prev) => prev.map((pedido) => (pedido.id === atualizado.id ? atualizado : pedido)));
+    setConcluirTarget(null);
+  }
+
+  async function handleReabrir(pedido) {
+    const atualizado = await reabrirPedido(pedido.id);
+    setPedidos((prev) => prev.map((item) => (item.id === atualizado.id ? atualizado : item)));
+  }
+
   function iniciarArrasto(event, pedido) {
     arrastandoRef.current = pedido.id;
     setArrastandoId(pedido.id);
@@ -619,8 +723,21 @@ export default function ProjetosPage() {
     await aplicarMovimento(pedidoId, etapaId);
   }
 
-  const totalPedidos = pedidos.length;
-  const totalAtrasados = pedidos.filter((pedido) => {
+  const ativos = pedidos.filter((pedido) => !pedido.concluidoEm);
+  const concluidos = pedidos.filter((pedido) => pedido.concluidoEm);
+  function soltarNaZonaConcluir(event) {
+    event.preventDefault();
+    const pedidoId = event.dataTransfer.getData("text/plain") || arrastandoRef.current;
+    setColunaAlvo(null);
+    setArrastandoId(null);
+    arrastandoRef.current = null;
+    if (!pedidoId) return;
+    const pedido = pedidos.find((item) => item.id === pedidoId);
+    if (pedido && !pedido.concluidoEm) setConcluirTarget(pedido);
+  }
+
+  const totalPedidos = ativos.length;
+  const totalAtrasados = ativos.filter((pedido) => {
     const prazo = pedido.etapas[pedido.etapaAtual];
     return prazo && !prazo.concluidoEm && prazoVencido(prazo.fim);
   }).length;
@@ -655,6 +772,10 @@ export default function ProjetosPage() {
           <ResumoItem>
             <AlertTriangle size={ICONE.sm} />
             <strong>{totalAtrasados}</strong> com prazo vencido na etapa atual
+          </ResumoItem>
+          <ResumoItem>
+            <CheckCircle2 size={ICONE.sm} />
+            <strong>{concluidos.length}</strong> concluído(s)
           </ResumoItem>
           <ResumoItem>
             <CalendarDays size={ICONE.sm} />
@@ -834,10 +955,24 @@ export default function ProjetosPage() {
         onCancel={() => setDeleteTarget(null)}
       />
 
+      <ConfirmModal
+        open={Boolean(concluirTarget)}
+        title="Concluir projeto"
+        message={
+          concluirTarget
+            ? `Concluir "${concluirTarget.nome}"? Ele sai do kanban e vai para a lista de concluídos (dá pra reabrir depois).`
+            : ""
+        }
+        confirmLabel="Sim, concluir"
+        cancelLabel="Voltar"
+        onConfirm={confirmarConclusao}
+        onCancel={() => setConcluirTarget(null)}
+      />
+
       <BoardScroll>
         <Board>
           {ETAPAS.map((etapa) => {
-            const itens = pedidos.filter((pedido) => pedido.etapaAtual === etapa.id);
+            const itens = ativos.filter((pedido) => pedido.etapaAtual === etapa.id);
             return (
               <Column
                 key={etapa.id}
@@ -933,7 +1068,7 @@ export default function ProjetosPage() {
                             <Trash2 size={ICONE.sm} />
                           </IconButton>
                         </FooterActions>
-                        {temProxima && (
+                        {temProxima ? (
                           <IconButton
                             type="button"
                             onClick={() => avancarEtapa(pedido)}
@@ -941,6 +1076,15 @@ export default function ProjetosPage() {
                             title="Avançar etapa"
                           >
                             <ChevronRight size={ICONE.sm} />
+                          </IconButton>
+                        ) : (
+                          <IconButton
+                            type="button"
+                            onClick={() => setConcluirTarget(pedido)}
+                            aria-label={`Concluir ${pedido.nome}`}
+                            title="Concluir projeto"
+                          >
+                            <CheckCircle2 size={ICONE.sm} />
                           </IconButton>
                         )}
                       </CardFooter>
@@ -950,8 +1094,103 @@ export default function ProjetosPage() {
               </Column>
             );
           })}
+
+          <ZonaConcluir
+            $alvo={colunaAlvo === "concluir"}
+            onDragOver={(event) => {
+              event.preventDefault();
+              if (colunaAlvo !== "concluir") setColunaAlvo("concluir");
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setColunaAlvo((atual) => (atual === "concluir" ? null : atual));
+              }
+            }}
+            onDrop={soltarNaZonaConcluir}
+          >
+            <ColumnHeader>
+              <h3>Concluir</h3>
+              <Count>{concluidos.length}</Count>
+            </ColumnHeader>
+            <ZonaIcone>
+              <CheckCircle2 size={ICONE.lg} />
+            </ZonaIcone>
+            <ZonaTexto>
+              Arraste um pedido para cá para marcá-lo como <strong>concluído</strong>.
+            </ZonaTexto>
+            <ZonaTexto>Ele sai do kanban e vai para a lista abaixo.</ZonaTexto>
+          </ZonaConcluir>
         </Board>
       </BoardScroll>
+
+      <Card
+        title="Concluídos"
+        subtitle="Projetos prontos — fora do kanban"
+        action={
+          <Badge>
+            <CheckCircle2 size={ICONE.xs} />
+            {concluidos.length} pronto(s)
+          </Badge>
+        }
+      >
+        {concluidos.length === 0 ? (
+          <EmptyColumn>
+            Nenhum projeto concluído ainda. Arraste um pedido para a coluna "Concluir"
+            ou use o botão de concluir no card da última etapa.
+          </EmptyColumn>
+        ) : (
+          <ConcluidosLista>
+            {concluidos.map((pedido) => {
+              const etapa = ETAPAS.find((item) => item.id === pedido.etapaAtual);
+              const responsaveis = pedido.responsavelIds
+                .map((id) => usuarios.find((usuario) => usuario.id === id))
+                .filter(Boolean);
+              const concluidoEm = pedido.concluidoEm
+                ? formatarData(String(pedido.concluidoEm).slice(0, 10))
+                : "—";
+              return (
+                <ConcluidoRow key={pedido.id}>
+                  <ConcluidoInfo>
+                    <strong>{pedido.nome}</strong>
+                    <ConcluidoMeta>
+                      {nomeCliente(pedido.clienteId)} · {etapa ? etapa.nome : pedido.etapaAtual} ·
+                      Concluído em {concluidoEm}
+                    </ConcluidoMeta>
+                    {responsaveis.length > 0 && (
+                      <ConcluidoMeta>
+                        Responsáveis: {responsaveis.map((r) => r.nome).join(", ")}
+                      </ConcluidoMeta>
+                    )}
+                  </ConcluidoInfo>
+                  <ConcluidoAcoes>
+                    <Button variant="secondary" size="sm" onClick={() => handleReabrir(pedido)}>
+                      <RotateCcw size={ICONE.sm} />
+                      Reabrir
+                    </Button>
+                    <IconButton
+                      type="button"
+                      onClick={() => abrirEditar(pedido)}
+                      aria-label={`Editar ${pedido.nome}`}
+                      title="Editar"
+                    >
+                      <Pencil size={ICONE.sm} />
+                    </IconButton>
+                    <IconButton
+                      type="button"
+                      tom="perigo"
+                      onClick={() => setDeleteTarget(pedido)}
+                      aria-label={`Excluir ${pedido.nome}`}
+                      title="Excluir"
+                    >
+                      <Trash2 size={ICONE.sm} />
+                    </IconButton>
+                  </ConcluidoAcoes>
+                </ConcluidoRow>
+              );
+            })}
+          </ConcluidosLista>
+        )}
+      </Card>
     </PageStack>
   );
 }
