@@ -278,6 +278,16 @@ const Field = styled.label`
   width: 100%;
 `;
 
+const FieldBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  width: 100%;
+`;
+
 const SelectWrap = styled.div`
   display: flex;
   align-items: center;
@@ -719,24 +729,24 @@ export default function ProjetosPage() {
 
           <Section>
             <legend>Equipe</legend>
-            <Field>
-              Responsáveis
+            <FieldBlock>
+              <span>Responsáveis</span>
               <ChipPicker
                 options={opcoesUsuarios}
                 value={form.responsavelIds}
                 onChange={(ids) => updateField("responsavelIds", ids)}
                 emptyLabel="Nenhum usuário cadastrado."
               />
-            </Field>
-            <Field>
-              Colaboradores
+            </FieldBlock>
+            <FieldBlock>
+              <span>Colaboradores</span>
               <ChipPicker
                 options={opcoesUsuarios}
                 value={form.colaboradorIds}
                 onChange={(ids) => updateField("colaboradorIds", ids)}
                 emptyLabel="Nenhum usuário cadastrado."
               />
-            </Field>
+            </FieldBlock>
           </Section>
 
           <Section>
