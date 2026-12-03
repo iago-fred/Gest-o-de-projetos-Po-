@@ -242,6 +242,7 @@ export default function OrgaosPage() {
         }
         confirmLabel="Sim, excluir"
         cancelLabel="Voltar"
+        confirmVariant="perigo"
         onConfirm={() => deleteTarget && handleDelete(deleteTarget.id)}
         onCancel={() => setDeleteTarget(null)}
       />

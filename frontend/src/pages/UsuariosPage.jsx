@@ -301,6 +301,7 @@ export default function UsuariosPage() {
         }
         confirmLabel="Sim, excluir"
         cancelLabel="Voltar"
+        confirmVariant="perigo"
         onConfirm={() => deleteTarget && handleDelete(deleteTarget.id)}
         onCancel={() => setDeleteTarget(null)}
       />

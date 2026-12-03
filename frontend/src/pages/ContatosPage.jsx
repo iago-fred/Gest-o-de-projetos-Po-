@@ -234,6 +234,7 @@ export default function ContatosPage() {
         }
         confirmLabel="Sim, excluir"
         cancelLabel="Voltar"
+        confirmVariant="perigo"
         onConfirm={() => deleteTarget && handleDelete(deleteTarget.id)}
         onCancel={() => setDeleteTarget(null)}
       />

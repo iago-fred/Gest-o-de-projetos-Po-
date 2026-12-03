@@ -21,6 +21,7 @@ export default function ConfirmModal({
   message = "Tem certeza que deseja cancelar? As alterações não salvas serão perdidas.",
   confirmLabel = "Sim, cancelar",
   cancelLabel = "Voltar",
+  confirmVariant = "primary",
   onConfirm,
   onCancel,
 }) {
@@ -31,7 +32,7 @@ export default function ConfirmModal({
         <Button type="button" variant="secondary" onClick={onCancel}>
           {cancelLabel}
         </Button>
-        <Button type="button" onClick={onConfirm}>
+        <Button type="button" variant={confirmVariant} onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </Actions>
