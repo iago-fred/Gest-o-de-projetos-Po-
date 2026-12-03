@@ -26,6 +26,10 @@ const InputWrap = styled.div`
     outline: 2px solid rgba(14, 65, 148, 0.15);
   }
 
+  svg {
+    flex-shrink: 0;
+  }
+
   input {
     border: none;
     outline: none;
