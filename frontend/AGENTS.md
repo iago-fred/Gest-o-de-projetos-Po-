@@ -76,8 +76,9 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 
 ## Ajustes do kanban (03/12/2026 — 2ª rodada)
 - **Botão primário:** texto em `var(--areia)` (antes era tinta) para contraste no laranja.
-- **Timeline no topo do card:** 7 segmentos (um por etapa) — verde = concluída, laranja = etapa atual, cinza = futura; `title` mostra a data.
+- **Timeline no formulário:** 7 segmentos + rótulos das etapas dentro do modal de visualizar/editar (não fica mais no card). Verde = concluída, laranja = atual, cinza = futura; `title` mostra início/término/conclusão.
 - **Ícone de editar virou `Eye` (Visualizar)** nos cards e nas listas de concluídos/cancelados.
+- **Cancelar = lixeira do card:** não existe botão separado — a lixeira (Trash2) abre a confirmação de cancelamento e envia o pedido para a lista de cancelados. Nas listas, a lixeira exclui o registro de vez.
 - **Tarefas com prazo:** `tarefas[].prazo` (date) no modal; o card mostra "x/y · até dd/mm" da próxima tarefa pendente.
 - **Check-list de documentos:** `docsConcluidos` = mapa `"<orgaoId>::<documento>": true`; o modal lista os documentos dos órgãos selecionados com checkbox e o card mostra "Docs x/y".
 - **Cancelamento:** botão `Ban` no card → confirmação → `canceladoEm`; sai do kanban e vai para a seção **Cancelados** (lista com Reabrir/Visualizar/Excluir). Reabrir limpa `canceladoEm` e `concluidoEm`.
