@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import {
   AlertTriangle,
+  Ban,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
+  Eye,
+  FileCheck2,
   ListChecks,
-  Pencil,
   Plus,
   RotateCcw,
   Trash2,
@@ -21,6 +23,7 @@ import IconButton from "../components/ui/IconButton";
 import Modal from "../components/ui/Modal";
 import {
   ETAPAS,
+  cancelarPedido,
   concluirPedido,
   createPedido,
   deletePedido,
@@ -145,6 +148,13 @@ const Badge = styled.span`
   font-weight: 600;
   background-color: var(--success-soft);
   color: var(--success);
+
+  ${({ $tom }) =>
+    $tom === "cancelado" &&
+    `
+    background-color: var(--danger-soft);
+    color: var(--danger);
+  `}
 `;
 
 const Column = styled.section`
@@ -214,6 +224,24 @@ const CardItem = styled.article`
     opacity: 0.55;
     transform: scale(0.98);
   `}
+`;
+
+const Timeline = styled.div`
+  display: flex;
+  gap: 3px;
+  margin-bottom: 2px;
+`;
+
+const EtapaSeg = styled.span`
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background-color: ${({ $estado }) =>
+    $estado === "concluida"
+      ? "var(--success)"
+      : $estado === "atual"
+        ? "var(--laranja)"
+        : "#e7e2d6"};
 `;
 
 const CardTitle = styled.button`
@@ -420,6 +448,55 @@ const TarefaCheck = styled.label`
   }
 `;
 
+const TarefaData = styled.input`
+  width: 140px;
+  flex-shrink: 0;
+  padding: 8px 8px;
+  border: 1px solid #c9c4b4;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+
+  &:focus {
+    border-color: var(--azul);
+    outline: 2px solid rgba(14, 65, 148, 0.15);
+  }
+`;
+
+const DocsGrupo = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  & + & {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border-color);
+  }
+
+  strong {
+    font-size: 0.82rem;
+    color: var(--text-primary);
+  }
+`;
+
+const DocItem = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+
+  input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--azul);
+    flex-shrink: 0;
+  }
+`;
+
 const TarefaTexto = styled.input`
   flex: 1;
   min-width: 0;
@@ -516,6 +593,7 @@ function formInicial() {
     orgaoIds: [],
     tarefas: [],
     prazosEtapas,
+    docsConcluidos: {},
   };
 }
 
@@ -533,6 +611,7 @@ function formDoPedido(pedido) {
     orgaoIds: [...pedido.orgaoIds],
     tarefas: pedido.tarefas.map((tarefa) => ({ ...tarefa })),
     prazosEtapas,
+    docsConcluidos: { ...(pedido.docsConcluidos || {}) },
   };
 }
 
@@ -549,6 +628,7 @@ export default function ProjetosPage() {
   const [erro, setErro] = useState("");
   const [colunaAlvo, setColunaAlvo] = useState(null);
   const [concluirTarget, setConcluirTarget] = useState(null);
+  const [cancelarTarget, setCancelarTarget] = useState(null);
   const [arrastandoId, setArrastandoId] = useState(null);
   const arrastandoRef = useRef(null);
 
@@ -603,7 +683,17 @@ export default function ProjetosPage() {
   function adicionarTarefa() {
     setForm((prev) => ({
       ...prev,
-      tarefas: [...prev.tarefas, { titulo: "", concluida: false }],
+      tarefas: [...prev.tarefas, { titulo: "", prazo: "", concluida: false }],
+    }));
+  }
+
+  function alternarDocumento(chave) {
+    setForm((prev) => ({
+      ...prev,
+      docsConcluidos: {
+        ...prev.docsConcluidos,
+        [chave]: !prev.docsConcluidos[chave],
+      },
     }));
   }
 
@@ -652,6 +742,7 @@ export default function ProjetosPage() {
       orgaoIds: form.orgaoIds,
       tarefas: form.tarefas,
       prazosEtapas: form.prazosEtapas,
+      docsConcluidos: form.docsConcluidos,
     };
 
     if (editingId) {
@@ -697,6 +788,13 @@ export default function ProjetosPage() {
     setPedidos((prev) => prev.map((item) => (item.id === atualizado.id ? atualizado : item)));
   }
 
+  async function confirmarCancelamento() {
+    if (!cancelarTarget) return;
+    const atualizado = await cancelarPedido(cancelarTarget.id);
+    setPedidos((prev) => prev.map((item) => (item.id === atualizado.id ? atualizado : item)));
+    setCancelarTarget(null);
+  }
+
   function iniciarArrasto(event, pedido) {
     arrastandoRef.current = pedido.id;
     setArrastandoId(pedido.id);
@@ -723,8 +821,9 @@ export default function ProjetosPage() {
     await aplicarMovimento(pedidoId, etapaId);
   }
 
-  const ativos = pedidos.filter((pedido) => !pedido.concluidoEm);
+  const ativos = pedidos.filter((pedido) => !pedido.concluidoEm && !pedido.canceladoEm);
   const concluidos = pedidos.filter((pedido) => pedido.concluidoEm);
+  const cancelados = pedidos.filter((pedido) => pedido.canceladoEm && !pedido.concluidoEm);
   function soltarNaZonaConcluir(event) {
     event.preventDefault();
     const pedidoId = event.dataTransfer.getData("text/plain") || arrastandoRef.current;
@@ -751,6 +850,7 @@ export default function ProjetosPage() {
     label: contato.nome,
   }));
   const opcoesOrgaos = orgaos.map((orgao) => ({ id: orgao.id, label: orgao.nome }));
+  const orgaosSelecionados = orgaos.filter((orgao) => form.orgaoIds.includes(orgao.id));
 
   return (
     <PageStack>
@@ -776,6 +876,10 @@ export default function ProjetosPage() {
           <ResumoItem>
             <CheckCircle2 size={ICONE.sm} />
             <strong>{concluidos.length}</strong> concluído(s)
+          </ResumoItem>
+          <ResumoItem>
+            <Ban size={ICONE.sm} />
+            <strong>{cancelados.length}</strong> cancelado(s)
           </ResumoItem>
           <ResumoItem>
             <CalendarDays size={ICONE.sm} />
@@ -858,6 +962,31 @@ export default function ProjetosPage() {
             />
           </Section>
 
+          {orgaosSelecionados.length > 0 && (
+            <Section>
+              <legend>Documentos dos órgãos (check-list)</legend>
+              {orgaosSelecionados.map((orgao) => (
+                <DocsGrupo key={orgao.id}>
+                  <strong>{orgao.nome}</strong>
+                  {orgao.documentos.length === 0 && <small>Sem documentos cadastrados.</small>}
+                  {orgao.documentos.map((documento) => {
+                    const chave = `${orgao.id}::${documento}`;
+                    return (
+                      <DocItem key={chave}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(form.docsConcluidos[chave])}
+                          onChange={() => alternarDocumento(chave)}
+                        />
+                        {documento}
+                      </DocItem>
+                    );
+                  })}
+                </DocsGrupo>
+              ))}
+            </Section>
+          )}
+
           <Section>
             <legend>Tarefas</legend>
             {form.tarefas.length === 0 && (
@@ -878,6 +1007,12 @@ export default function ProjetosPage() {
                     onChange={(e) => alterarTarefa(indice, "titulo", e.target.value)}
                   />
                 </TarefaCheck>
+                <TarefaData
+                  type="date"
+                  aria-label="Prazo da tarefa"
+                  value={tarefa.prazo || ""}
+                  onChange={(e) => alterarTarefa(indice, "prazo", e.target.value)}
+                />
                 <IconButton
                   type="button"
                   tom="perigo"
@@ -969,6 +1104,21 @@ export default function ProjetosPage() {
         onCancel={() => setConcluirTarget(null)}
       />
 
+      <ConfirmModal
+        open={Boolean(cancelarTarget)}
+        title="Cancelar projeto"
+        message={
+          cancelarTarget
+            ? `Cancelar o pedido "${cancelarTarget.nome}"? Ele sai do kanban e vai para a lista de cancelados (dá pra reabrir depois).`
+            : ""
+        }
+        confirmLabel="Sim, cancelar"
+        cancelLabel="Voltar"
+        confirmVariant="perigo"
+        onConfirm={confirmarCancelamento}
+        onCancel={() => setCancelarTarget(null)}
+      />
+
       <BoardScroll>
         <Board>
           {ETAPAS.map((etapa) => {
@@ -1004,6 +1154,19 @@ export default function ProjetosPage() {
                     .filter(Boolean);
                   const indiceEtapa = ETAPAS.findIndex((item) => item.id === etapa.id);
                   const temProxima = indiceEtapa < ETAPAS.length - 1;
+                  const docsDoPedido = [];
+                  pedido.orgaoIds.forEach((orgaoId) => {
+                    const orgao = orgaos.find((item) => item.id === orgaoId);
+                    (orgao?.documentos || []).forEach((documento) => {
+                      docsDoPedido.push(`${orgaoId}::${documento}`);
+                    });
+                  });
+                  const docsFeitos = docsDoPedido.filter(
+                    (chave) => pedido.docsConcluidos && pedido.docsConcluidos[chave]
+                  ).length;
+                  const proximaTarefa = pedido.tarefas
+                    .filter((tarefa) => !tarefa.concluida && tarefa.prazo)
+                    .sort((a, b) => a.prazo.localeCompare(b.prazo))[0];
 
                   return (
                     <CardItem
@@ -1013,6 +1176,29 @@ export default function ProjetosPage() {
                       onDragStart={(event) => iniciarArrasto(event, pedido)}
                       onDragEnd={finalizarArrasto}
                     >
+                      <Timeline aria-hidden="true">
+                        {ETAPAS.map((etapaTimeline) => {
+                          const prazoTimeline = pedido.etapas[etapaTimeline.id] || {};
+                          const estado = prazoTimeline.concluidoEm
+                            ? "concluida"
+                            : etapaTimeline.id === pedido.etapaAtual
+                              ? "atual"
+                              : "futura";
+                          return (
+                            <EtapaSeg
+                              key={etapaTimeline.id}
+                              $estado={estado}
+                              title={`${etapaTimeline.nome}${
+                                prazoTimeline.concluidoEm
+                                  ? ` · concluída em ${formatarData(prazoTimeline.concluidoEm)}`
+                                  : prazoTimeline.fim
+                                    ? ` · prazo ${formatarData(prazoTimeline.fim)}`
+                                    : ""
+                              }`}
+                            />
+                          );
+                        })}
+                      </Timeline>
                       <CardTitle type="button" onClick={() => abrirEditar(pedido)}>
                         {pedido.nome}
                       </CardTitle>
@@ -1041,9 +1227,16 @@ export default function ProjetosPage() {
                           </MetaPill>
                         )}
                         {pedido.tarefas.length > 0 && (
-                          <MetaPill>
+                          <MetaPill title={`Próxima tarefa: ${proximaTarefa ? proximaTarefa.titulo : "—"}`}>
                             <ListChecks size={ICONE.xs} />
                             {tarefasConcluidas}/{pedido.tarefas.length}
+                            {proximaTarefa ? ` · até ${formatarData(proximaTarefa.prazo)}` : ""}
+                          </MetaPill>
+                        )}
+                        {docsDoPedido.length > 0 && (
+                          <MetaPill title="Documentos dos órgãos de aprovação">
+                            <FileCheck2 size={ICONE.xs} />
+                            Docs {docsFeitos}/{docsDoPedido.length}
                           </MetaPill>
                         )}
                       </CardMeta>
@@ -1053,10 +1246,18 @@ export default function ProjetosPage() {
                           <IconButton
                             type="button"
                             onClick={() => abrirEditar(pedido)}
-                            aria-label={`Editar ${pedido.nome}`}
-                            title="Editar"
+                            aria-label={`Visualizar ${pedido.nome}`}
+                            title="Visualizar"
                           >
-                            <Pencil size={ICONE.sm} />
+                            <Eye size={ICONE.sm} />
+                          </IconButton>
+                          <IconButton
+                            type="button"
+                            onClick={() => setCancelarTarget(pedido)}
+                            aria-label={`Cancelar ${pedido.nome}`}
+                            title="Cancelar projeto"
+                          >
+                            <Ban size={ICONE.sm} />
                           </IconButton>
                           <IconButton
                             type="button"
@@ -1170,10 +1371,70 @@ export default function ProjetosPage() {
                     <IconButton
                       type="button"
                       onClick={() => abrirEditar(pedido)}
-                      aria-label={`Editar ${pedido.nome}`}
-                      title="Editar"
+                      aria-label={`Visualizar ${pedido.nome}`}
+                      title="Visualizar"
                     >
-                      <Pencil size={ICONE.sm} />
+                      <Eye size={ICONE.sm} />
+                    </IconButton>
+                    <IconButton
+                      type="button"
+                      tom="perigo"
+                      onClick={() => setDeleteTarget(pedido)}
+                      aria-label={`Excluir ${pedido.nome}`}
+                      title="Excluir"
+                    >
+                      <Trash2 size={ICONE.sm} />
+                    </IconButton>
+                  </ConcluidoAcoes>
+                </ConcluidoRow>
+              );
+            })}
+          </ConcluidosLista>
+        )}
+      </Card>
+
+      <Card
+        title="Cancelados"
+        subtitle="Pedidos cancelados — fora do kanban"
+        action={
+          <Badge $tom="cancelado">
+            <Ban size={ICONE.xs} />
+            {cancelados.length} cancelado(s)
+          </Badge>
+        }
+      >
+        {cancelados.length === 0 ? (
+          <EmptyColumn>
+            Nenhum projeto cancelado. Use o botão de cancelar (⊘) no card do kanban.
+          </EmptyColumn>
+        ) : (
+          <ConcluidosLista>
+            {cancelados.map((pedido) => {
+              const etapa = ETAPAS.find((item) => item.id === pedido.etapaAtual);
+              const canceladoEm = pedido.canceladoEm
+                ? formatarData(String(pedido.canceladoEm).slice(0, 10))
+                : "—";
+              return (
+                <ConcluidoRow key={pedido.id}>
+                  <ConcluidoInfo>
+                    <strong>{pedido.nome}</strong>
+                    <ConcluidoMeta>
+                      {nomeCliente(pedido.clienteId)} · {etapa ? etapa.nome : pedido.etapaAtual} ·
+                      Cancelado em {canceladoEm}
+                    </ConcluidoMeta>
+                  </ConcluidoInfo>
+                  <ConcluidoAcoes>
+                    <Button variant="secondary" size="sm" onClick={() => handleReabrir(pedido)}>
+                      <RotateCcw size={ICONE.sm} />
+                      Reabrir
+                    </Button>
+                    <IconButton
+                      type="button"
+                      onClick={() => abrirEditar(pedido)}
+                      aria-label={`Visualizar ${pedido.nome}`}
+                      title="Visualizar"
+                    >
+                      <Eye size={ICONE.sm} />
                     </IconButton>
                     <IconButton
                       type="button"

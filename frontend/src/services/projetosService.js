@@ -152,10 +152,13 @@ export async function createPedido(data) {
       .map((tarefa, indice) => ({
         id: `${Date.now()}-${indice}`,
         titulo: tarefa.titulo.trim(),
+        prazo: tarefa.prazo || "",
         concluida: Boolean(tarefa.concluida),
       })),
     etapas: normalizarEtapas(data.prazosEtapas),
     concluidoEm: null,
+    canceladoEm: null,
+    docsConcluidos: { ...(data.docsConcluidos || {}) },
     criadoEm: agora,
     atualizadoEm: agora,
   };
@@ -180,8 +183,10 @@ export async function updatePedido(id, data) {
       .map((tarefa, indice) => ({
         id: tarefa.id || `${Date.now()}-${indice}`,
         titulo: tarefa.titulo.trim(),
+        prazo: tarefa.prazo || "",
         concluida: Boolean(tarefa.concluida),
       }));
+    atualizado.docsConcluidos = { ...(data.docsConcluidos || {}) };
     atualizado.etapas = normalizarEtapas(data.prazosEtapas);
     // Preserva a data de conclusão das etapas que já foram concluídas
     // (editar o pedido não pode apagar o histórico do kanban).
@@ -214,7 +219,7 @@ export async function moverPedido(id, novaEtapaId) {
   let atualizado = null;
 
   pedidos = pedidos.map((pedido) => {
-    if (pedido.id !== id || pedido.concluidoEm) return pedido;
+    if (pedido.id !== id || pedido.concluidoEm || pedido.canceladoEm) return pedido;
 
     const indiceAtual = ETAPAS.findIndex((etapa) => etapa.id === pedido.etapaAtual);
     const etapas = normalizarEtapas(pedido.etapas);
@@ -255,7 +260,7 @@ export async function moverPedido(id, novaEtapaId) {
 export async function concluirPedido(id) {
   let atualizado = null;
   pedidos = pedidos.map((pedido) => {
-    if (pedido.id !== id) return pedido;
+    if (pedido.id !== id || pedido.canceladoEm) return pedido;
     const base = copiar(pedido);
     const etapas = normalizarEtapas(base.etapas);
     if (!etapas[base.etapaAtual].concluidoEm) {
@@ -285,6 +290,25 @@ export async function reabrirPedido(id) {
       ...base,
       etapas,
       concluidoEm: null,
+      canceladoEm: null,
+      atualizadoEm: new Date().toISOString(),
+    };
+    return atualizado;
+  });
+  salvar(pedidos);
+  return atualizado ? copiar(atualizado) : null;
+}
+
+// Cancela o pedido: sai do kanban e vai para a lista de cancelados.
+export async function cancelarPedido(id) {
+  let atualizado = null;
+  pedidos = pedidos.map((pedido) => {
+    if (pedido.id !== id) return pedido;
+    const base = copiar(pedido);
+    atualizado = {
+      ...base,
+      concluidoEm: null,
+      canceladoEm: new Date().toISOString(),
       atualizadoEm: new Date().toISOString(),
     };
     return atualizado;

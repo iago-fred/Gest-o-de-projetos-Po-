@@ -8,7 +8,7 @@ import { BOTAO } from "../../styles/designTokens";
 const variantStyles = {
   primary: css`
     background-image: linear-gradient(135deg, #e68a16 0%, #cf7410 100%);
-    color: var(--tinta);
+    color: var(--areia);
   `,
   secondary: css`
     background-color: #ffffff;

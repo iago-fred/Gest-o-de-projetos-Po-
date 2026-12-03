@@ -302,7 +302,7 @@ export default function AgendaPage() {
   const eventos = useMemo(() => {
     const lista = [];
     pedidos.forEach((pedido) => {
-      if (pedido.concluidoEm) return; // projeto concluído não tem mais prazo pendente
+      if (pedido.concluidoEm || pedido.canceladoEm) return; // concluído/cancelado não tem prazo pendente
       const cliente = contatos.find((contato) => contato.id === pedido.clienteId);
       ETAPAS.forEach((etapa) => {
         const prazo = pedido.etapas[etapa.id];

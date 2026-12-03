@@ -73,3 +73,12 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 - Pedidos concluídos **saem do kanban** e aparecem na seção **Concluídos** (lista com cliente, etapa, data e responsáveis), com ações **Reabrir** (`concluidoEm = null`, volta para a etapa anterior) e Excluir.
 - `moverPedido()` ignora pedidos concluídos (retorna `null`); reabra antes de mover.
 - A Agenda não mostra prazos de pedidos concluídos.
+
+## Ajustes do kanban (03/12/2026 — 2ª rodada)
+- **Botão primário:** texto em `var(--areia)` (antes era tinta) para contraste no laranja.
+- **Timeline no topo do card:** 7 segmentos (um por etapa) — verde = concluída, laranja = etapa atual, cinza = futura; `title` mostra a data.
+- **Ícone de editar virou `Eye` (Visualizar)** nos cards e nas listas de concluídos/cancelados.
+- **Tarefas com prazo:** `tarefas[].prazo` (date) no modal; o card mostra "x/y · até dd/mm" da próxima tarefa pendente.
+- **Check-list de documentos:** `docsConcluidos` = mapa `"<orgaoId>::<documento>": true`; o modal lista os documentos dos órgãos selecionados com checkbox e o card mostra "Docs x/y".
+- **Cancelamento:** botão `Ban` no card → confirmação → `canceladoEm`; sai do kanban e vai para a seção **Cancelados** (lista com Reabrir/Visualizar/Excluir). Reabrir limpa `canceladoEm` e `concluidoEm`.
+- Pedidos cancelados também são ignorados pelo `moverPedido`, por `concluirPedido` e pela Agenda.
