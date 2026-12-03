@@ -42,3 +42,27 @@ Instruções e convenções do projeto **Poã Frontend**.
 - **Etapas do kanban** (ordem fixa em `ETAPAS`): Viabilidade → Estudo Preliminar → IPHAN → Legal → Anteprojeto → Executivo → Obra e pós-obra.
 - **Arrastar e soltar:** ao mover o card, `moverPedido()` marca `concluidoEm = hoje` nas etapas que ficaram para trás, preenche o `inicio` da etapa destino se estiver vazio e reajusta o `fim` se o prazo já venceu. Voltar etapa limpa as conclusões reabertas.
 - Persistência em `localStorage` (`poa_pedidos`); ao conectar o backend, trocar o corpo das funções por chamadas HTTP mantendo as assinaturas.
+
+## Padrão de UI — ícones e botões (03/12/2026)
+Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número solto).
+
+### Ícones (`lucide-react`)
+- Tamanhos padronizados em `ICONE`: `xs:14` (metadados/badges), `sm:16` (campos e botões pequenos), `md:18` (botões médios/navegação), `lg:20` (destaques).
+- Espessura padrão: `ICONE_STROKE` (2.2) em todos os ícones.
+- Ícone de campo (`Input`) e de navegação já usam os tokens.
+
+### Botões (`components/ui/Button.jsx`)
+- Variantes: `primary` (gradiente laranja), `secondary` (branco com borda), `ghost`, `perigo` (gradiente vermelho).
+- Tamanhos: `sm` (34px) e `md` (42px). Formato **pill** (`border-radius: 999px`).
+- O tamanho do ícone dentro do botão é definido pelo CSS (16px no `sm`, 18px no `md`) — não precisa passar `size` no ícone.
+- Hover: lift de 1px + sombra; foco visível (`:focus-visible`); `disabled` com opacidade 0.55.
+- Exemplo: `<Button variant="secondary" size="sm"><Pencil /> Editar</Button>`
+
+### Botão de ícone (`components/ui/IconButton.jsx`)
+- Para ações em cards/listas (editar, excluir, avançar). Circular, `size="sm|md"`, `tom="neutro|perigo"`.
+- Sempre com `aria-label` (e `title` quando fizer sentido).
+- Exemplo: `<IconButton tom="perigo" aria-label="Excluir"><Trash2 /></IconButton>`
+
+### Regras
+- Cores sempre por variável CSS (`var(--azul)`, `var(--laranja)`…) — nunca hex solto em componente novo.
+- Não criar botão/estilo de ícone local na página: reutilizar `Button`/`IconButton`.

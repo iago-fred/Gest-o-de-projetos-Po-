@@ -6,6 +6,7 @@ import Card from "../components/ui/Card";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
+import { ICONE } from "../styles/designTokens";
 import {
   createOrgao,
   deleteOrgao,
@@ -161,7 +162,7 @@ export default function OrgaosPage() {
         subtitle="Cadastro e acompanhamento de órgãos"
         action={
           <Button onClick={() => setShowForm(true)}>
-            <Plus size={18} />
+            <Plus size={ICONE.md} />
             Criar
           </Button>
         }
@@ -187,7 +188,7 @@ export default function OrgaosPage() {
             <DocsHeader>
               <span>Documentos necessários</span>
               <Button type="button" variant="secondary" size="sm" onClick={handleAddDocumento}>
-                <Plus size={15} />
+                <Plus size={ICONE.sm} />
                 Adicionar documento
               </Button>
             </DocsHeader>
@@ -209,7 +210,7 @@ export default function OrgaosPage() {
                     onClick={() => handleRemoveDocumento(index)}
                     aria-label="Remover documento"
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={ICONE.sm} />
                   </Button>
                 )}
               </DocRow>
@@ -261,7 +262,7 @@ export default function OrgaosPage() {
                     onClick={() => handleEdit(orgao)}
                     aria-label={`Editar ${orgao.nome}`}
                   >
-                    <Pencil size={15} />
+                    <Pencil size={ICONE.sm} />
                   </Button>
                   <Button
                     type="button"
@@ -270,7 +271,7 @@ export default function OrgaosPage() {
                     onClick={() => setDeleteTarget(orgao)}
                     aria-label={`Excluir ${orgao.nome}`}
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={ICONE.sm} />
                   </Button>
                 </CardActions>
               }
@@ -278,7 +279,7 @@ export default function OrgaosPage() {
               <DocList>
                 {orgao.documentos.map((doc, idx) => (
                   <li key={idx}>
-                    <FileText size={15} />
+                    <FileText size={ICONE.sm} />
                     <span>{doc}</span>
                   </li>
                 ))}

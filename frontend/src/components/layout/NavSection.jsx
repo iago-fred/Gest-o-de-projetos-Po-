@@ -11,6 +11,7 @@ import {
   UserCog,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { ICONE, ICONE_STROKE } from "../../styles/designTokens";
 import logo from "../../../../imgs/logo.svg";
 
 const Section = styled.aside`
@@ -249,7 +250,7 @@ export default function NavSection() {
             const Icon = item.icon;
             return (
               <NavItem key={item.to} to={item.to}>
-                <Icon size={18} strokeWidth={2.3} />
+                <Icon size={ICONE.md} strokeWidth={ICONE_STROKE} />
                 <span>{item.label}</span>
               </NavItem>
             );
@@ -264,7 +265,7 @@ export default function NavSection() {
             <small>{user.roleLabel}</small>
           </UserMeta>
           <LogoutButton type="button" onClick={logout} title="Sair" aria-label="Sair">
-            <LogOut size={18} />
+            <LogOut size={ICONE.md} strokeWidth={ICONE_STROKE} />
           </LogoutButton>
         </NavFooter>
       )}

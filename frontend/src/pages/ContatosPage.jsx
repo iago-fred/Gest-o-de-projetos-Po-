@@ -6,6 +6,7 @@ import Card from "../components/ui/Card";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
+import { ICONE } from "../styles/designTokens";
 import {
   createContato,
   deleteContato,
@@ -164,7 +165,7 @@ export default function ContatosPage() {
         subtitle="Clientes do escritório — nome, e-mail e telefone"
         action={
           <Button onClick={() => setShowForm(true)}>
-            <Plus size={18} />
+            <Plus size={ICONE.md} />
             Criar
           </Button>
         }
@@ -261,7 +262,7 @@ export default function ContatosPage() {
                     onClick={() => handleEdit(contato)}
                     aria-label={`Editar ${contato.nome}`}
                   >
-                    <Pencil size={15} />
+                    <Pencil size={ICONE.sm} />
                   </Button>
                   <Button
                     type="button"
@@ -270,7 +271,7 @@ export default function ContatosPage() {
                     onClick={() => setDeleteTarget(contato)}
                     aria-label={`Excluir ${contato.nome}`}
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={ICONE.sm} />
                   </Button>
                 </CardActions>
               }
@@ -278,13 +279,13 @@ export default function ContatosPage() {
               <MetaList>
                 {contato.email && (
                   <MetaItem>
-                    <Mail size={14} />
+                    <Mail size={ICONE.xs} />
                     {contato.email}
                   </MetaItem>
                 )}
                 {contato.telefone && (
                   <MetaItem>
-                    <Phone size={14} />
+                    <Phone size={ICONE.xs} />
                     {contato.telefone}
                   </MetaItem>
                 )}

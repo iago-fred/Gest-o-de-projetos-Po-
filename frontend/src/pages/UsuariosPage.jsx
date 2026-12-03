@@ -6,6 +6,7 @@ import Card from "../components/ui/Card";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
+import { ICONE } from "../styles/designTokens";
 import {
   createUsuario,
   deleteUsuario,
@@ -194,7 +195,7 @@ export default function UsuariosPage() {
         subtitle="Gerenciamento de gestores, sócios e colaboradores"
         action={
           <Button onClick={() => setShowForm(true)}>
-            <Plus size={18} />
+            <Plus size={ICONE.md} />
             Criar
           </Button>
         }
@@ -256,7 +257,7 @@ export default function UsuariosPage() {
           <SelectField>
             Nível *
             <SelectWrap>
-              <Shield size={16} />
+              <Shield size={ICONE.sm} />
               <select
                 value={form.nivel}
                 onChange={(e) => updateField("nivel", e.target.value)}
@@ -320,7 +321,7 @@ export default function UsuariosPage() {
                     onClick={() => handleEdit(usuario)}
                     aria-label={`Editar ${usuario.nome}`}
                   >
-                    <Pencil size={15} />
+                    <Pencil size={ICONE.sm} />
                   </Button>
                   <Button
                     type="button"
@@ -329,7 +330,7 @@ export default function UsuariosPage() {
                     onClick={() => setDeleteTarget(usuario)}
                     aria-label={`Excluir ${usuario.nome}`}
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={ICONE.sm} />
                   </Button>
                 </CardActions>
               }

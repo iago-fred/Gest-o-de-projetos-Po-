@@ -1,6 +1,7 @@
 import styled, { keyframes } from "styled-components";
 import { X } from "lucide-react";
 import Button from "./Button";
+import { ICONE } from "../../styles/designTokens";
 
 const fadeIn = keyframes`
   from { opacity: 0; }
@@ -88,7 +89,7 @@ export default function Modal({
             </div>
             {onClose && (
               <Button variant="secondary" size="sm" onClick={onClose} aria-label="Fechar">
-                <X size={16} />
+                <X size={ICONE.sm} />
               </Button>
             )}
           </Header>

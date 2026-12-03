@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { ICONE, ICONE_STROKE } from "../../styles/designTokens";
 
 const Field = styled.label`
   display: flex;
@@ -38,7 +39,7 @@ const InputWrap = styled.div`
 export default function Input({ label, icon: Icon, ...props }) {
   const control = (
     <InputWrap>
-      {Icon && <Icon size={16} />}
+      {Icon && <Icon size={ICONE.sm} strokeWidth={ICONE_STROKE} />}
       <input {...props} />
     </InputWrap>
   );

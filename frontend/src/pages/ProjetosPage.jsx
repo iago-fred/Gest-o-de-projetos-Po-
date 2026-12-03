@@ -16,6 +16,7 @@ import Card from "../components/ui/Card";
 import ChipPicker from "../components/ui/ChipPicker";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import Input from "../components/ui/Input";
+import IconButton from "../components/ui/IconButton";
 import Modal from "../components/ui/Modal";
 import {
   ETAPAS,
@@ -35,6 +36,7 @@ import {
   prazoVencido,
   somarDias,
 } from "../utils/datas";
+import { ICONE } from "../styles/designTokens";
 
 const PageStack = styled.div`
   display: flex;
@@ -213,30 +215,6 @@ const FooterActions = styled.div`
   display: flex;
   align-items: center;
   gap: 4px;
-`;
-
-const IconButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  color: var(--text-secondary);
-  transition: background-color 0.15s, color 0.15s;
-
-  &:hover {
-    background-color: var(--bg-app);
-    color: var(--azul);
-  }
-
-  ${({ $perigo }) =>
-    $perigo &&
-    `
-    &:hover {
-      color: var(--danger);
-    }
-  `}
 `;
 
 const EmptyColumn = styled.p`
@@ -664,22 +642,22 @@ export default function ProjetosPage() {
         subtitle="Kanban por etapa — arraste os pedidos entre as colunas"
         action={
           <Button onClick={abrirCriar}>
-            <Plus size={18} />
+            <Plus size={ICONE.md} />
             Criar pedido
           </Button>
         }
       >
         <Resumo>
           <ResumoItem>
-            <ListChecks size={15} />
+            <ListChecks size={ICONE.sm} />
             <strong>{totalPedidos}</strong> pedido(s)
           </ResumoItem>
           <ResumoItem>
-            <AlertTriangle size={15} />
+            <AlertTriangle size={ICONE.sm} />
             <strong>{totalAtrasados}</strong> com prazo vencido na etapa atual
           </ResumoItem>
           <ResumoItem>
-            <CalendarDays size={15} />
+            <CalendarDays size={ICONE.sm} />
             Hoje: {formatarData(hojeISO())}
           </ResumoItem>
         </Resumo>
@@ -707,7 +685,7 @@ export default function ProjetosPage() {
             <Field>
               Cliente *
               <SelectWrap>
-                <Users size={16} />
+                <Users size={ICONE.sm} />
                 <select
                   value={form.clienteId}
                   onChange={(e) => updateField("clienteId", e.target.value)}
@@ -781,17 +759,17 @@ export default function ProjetosPage() {
                 </TarefaCheck>
                 <IconButton
                   type="button"
-                  $perigo
+                  tom="perigo"
                   onClick={() => removerTarefa(indice)}
                   aria-label="Remover tarefa"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={ICONE.sm} />
                 </IconButton>
               </TarefaRow>
             ))}
             <div>
               <Button type="button" variant="secondary" size="sm" onClick={adicionarTarefa}>
-                <Plus size={15} />
+                <Plus size={ICONE.sm} />
                 Adicionar tarefa
               </Button>
             </div>
@@ -916,19 +894,19 @@ export default function ProjetosPage() {
                       <CardMeta>
                         {prazo.concluidoEm ? (
                           <MetaPill $tom="ok">
-                            <CheckCircle2 size={13} />
+                            <CheckCircle2 size={ICONE.xs} />
                             Concluída em {formatarData(prazo.concluidoEm)}
                           </MetaPill>
                         ) : (
                           <MetaPill $tom={atrasado ? "atraso" : undefined}>
-                            <CalendarDays size={13} />
+                            <CalendarDays size={ICONE.xs} />
                             Prazo: {formatarData(prazo.fim)}
                             {atrasado && ` (${Math.abs(diferencaEmDias(prazo.fim, hojeISO()))}d atrás)`}
                           </MetaPill>
                         )}
                         {pedido.tarefas.length > 0 && (
                           <MetaPill>
-                            <ListChecks size={13} />
+                            <ListChecks size={ICONE.xs} />
                             {tarefasConcluidas}/{pedido.tarefas.length}
                           </MetaPill>
                         )}
@@ -942,16 +920,16 @@ export default function ProjetosPage() {
                             aria-label={`Editar ${pedido.nome}`}
                             title="Editar"
                           >
-                            <Pencil size={15} />
+                            <Pencil size={ICONE.sm} />
                           </IconButton>
                           <IconButton
                             type="button"
-                            $perigo
+                            tom="perigo"
                             onClick={() => setDeleteTarget(pedido)}
                             aria-label={`Excluir ${pedido.nome}`}
                             title="Excluir"
                           >
-                            <Trash2 size={15} />
+                            <Trash2 size={ICONE.sm} />
                           </IconButton>
                         </FooterActions>
                         {temProxima && (
@@ -961,7 +939,7 @@ export default function ProjetosPage() {
                             aria-label={`Avançar ${pedido.nome} para a próxima etapa`}
                             title="Avançar etapa"
                           >
-                            <ChevronRight size={17} />
+                            <ChevronRight size={ICONE.sm} />
                           </IconButton>
                         )}
                       </CardFooter>
