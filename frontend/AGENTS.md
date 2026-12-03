@@ -35,3 +35,10 @@ Instruções e convenções do projeto **Poã Frontend**.
 ## Padrão de Código
 - **Funções nomeadas**: usar sempre `function nome() {}`.
 - **Funções callback**: usar sempre arrow functions `() => {}` (ex.: em `.map()`, `.filter()`, `onClick`, `onChange`, `useEffect`).
+
+## Contatos e Pedidos (03/12/2026)
+- **Contatos** (`ContatosPage` + `services/contatosService.js`): clientes com `nome` (obrigatório), `email` e `telefone` (opcionais). Persistidos em `localStorage` (`poa_contatos`).
+- **Pedidos/Projetos** (`ProjetosPage` + `services/projetosService.js`): cada pedido tem nome, cliente (contato), responsáveis e colaboradores (usuários), órgãos de aprovação, lista de tarefas e datas de início/término de **cada etapa**.
+- **Etapas do kanban** (ordem fixa em `ETAPAS`): Viabilidade → Estudo Preliminar → IPHAN → Legal → Anteprojeto → Executivo → Obra e pós-obra.
+- **Arrastar e soltar:** ao mover o card, `moverPedido()` marca `concluidoEm = hoje` nas etapas que ficaram para trás, preenche o `inicio` da etapa destino se estiver vazio e reajusta o `fim` se o prazo já venceu. Voltar etapa limpa as conclusões reabertas.
+- Persistência em `localStorage` (`poa_pedidos`); ao conectar o backend, trocar o corpo das funções por chamadas HTTP mantendo as assinaturas.

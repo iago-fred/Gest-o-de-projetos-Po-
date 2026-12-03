@@ -1,10 +1,968 @@
+import { useEffect, useRef, useState } from "react";
+import styled from "styled-components";
+import {
+  AlertTriangle,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  ListChecks,
+  Pencil,
+  Plus,
+  Trash2,
+  Users,
+} from "lucide-react";
+import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
+import ChipPicker from "../components/ui/ChipPicker";
+import ConfirmModal from "../components/ui/ConfirmModal";
+import Input from "../components/ui/Input";
+import Modal from "../components/ui/Modal";
+import {
+  ETAPAS,
+  createPedido,
+  deletePedido,
+  listPedidos,
+  moverPedido,
+  updatePedido,
+} from "../services/projetosService";
+import { listContatos } from "../services/contatosService";
+import { listUsuarios } from "../services/usuariosService";
+import { listOrgaos } from "../services/orgaosService";
+import {
+  diferencaEmDias,
+  formatarData,
+  hojeISO,
+  prazoVencido,
+  somarDias,
+} from "../utils/datas";
+
+const PageStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+`;
+
+const BoardScroll = styled.div`
+  overflow-x: auto;
+  padding-bottom: 6px;
+`;
+
+const Board = styled.div`
+  display: grid;
+  grid-template-columns: repeat(${ETAPAS.length}, minmax(250px, 1fr));
+  gap: 14px;
+  min-width: max-content;
+`;
+
+const Column = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background-color: ${({ $alvo }) => ($alvo ? "#e8eefb" : "#efece2")};
+  border: 1px dashed ${({ $alvo }) => ($alvo ? "var(--azul)" : "transparent")};
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  min-height: 220px;
+  transition: background-color 0.15s, border-color 0.15s;
+`;
+
+const ColumnHeader = styled.header`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  h3 {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+`;
+
+const Count = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+`;
+
+const CardItem = styled.article`
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: grab;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.15s, transform 0.15s;
+
+  &:hover {
+    box-shadow: var(--shadow-md);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  ${({ $arrastando }) =>
+    $arrastando &&
+    `
+    opacity: 0.55;
+    transform: scale(0.98);
+  `}
+`;
+
+const CardTitle = styled.button`
+  text-align: left;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+
+  &:hover {
+    color: var(--azul);
+    text-decoration: underline;
+  }
+`;
+
+const CardCliente = styled.p`
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+`;
+
+const CardMeta = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+`;
+
+const MetaPill = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-color);
+  white-space: nowrap;
+
+  ${({ $tom }) =>
+    $tom === "atraso" &&
+    `
+    background-color: var(--danger-soft);
+    border-color: transparent;
+    color: var(--danger);
+    font-weight: 600;
+  `}
+
+  ${({ $tom }) =>
+    $tom === "ok" &&
+    `
+    background-color: var(--success-soft);
+    border-color: transparent;
+    color: var(--success);
+    font-weight: 600;
+  `}
+`;
+
+const Avatares = styled.div`
+  display: flex;
+  align-items: center;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin-right: -6px;
+    border-radius: 50%;
+    border: 2px solid var(--bg-surface);
+    background-color: var(--azul);
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+`;
+
+const CardFooter = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid var(--border-color);
+  padding-top: 8px;
+`;
+
+const FooterActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+`;
+
+const IconButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  transition: background-color 0.15s, color 0.15s;
+
+  &:hover {
+    background-color: var(--bg-app);
+    color: var(--azul);
+  }
+
+  ${({ $perigo }) =>
+    $perigo &&
+    `
+    &:hover {
+      color: var(--danger);
+    }
+  `}
+`;
+
+const EmptyColumn = styled.p`
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 12px 4px;
+`;
+
+const Form = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+`;
+
+const Section = styled.fieldset`
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  legend {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+`;
+
+const Field = styled.label`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  width: 100%;
+`;
+
+const SelectWrap = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #c9c4b4;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: var(--text-secondary);
+
+  &:focus-within {
+    border-color: var(--azul);
+    outline: 2px solid rgba(14, 65, 148, 0.15);
+  }
+
+  select {
+    border: none;
+    outline: none;
+    width: 100%;
+    font-size: 0.92rem;
+    color: var(--text-primary);
+    background: transparent;
+    font-family: inherit;
+  }
+`;
+
+const DateInput = styled.input`
+  padding: 9px 10px;
+  border: 1px solid #c9c4b4;
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-family: inherit;
+  font-size: 0.86rem;
+  color: var(--text-primary);
+  width: 100%;
+
+  &:focus {
+    border-color: var(--azul);
+    outline: 2px solid rgba(14, 65, 148, 0.15);
+  }
+`;
+
+const TarefaRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const TarefaCheck = styled.label`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+
+  input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--azul);
+    flex-shrink: 0;
+  }
+`;
+
+const TarefaTexto = styled.input`
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #c9c4b4;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.86rem;
+
+  &:focus {
+    border-color: var(--azul);
+    outline: 2px solid rgba(14, 65, 148, 0.15);
+  }
+`;
+
+const PrazosTable = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const PrazoRow = styled.div`
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr;
+  align-items: center;
+  gap: 10px;
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+
+  strong {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+`;
+
+const FormActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+`;
+
+const Erro = styled.p`
+  font-size: 0.82rem;
+  color: var(--danger);
+  background-color: var(--danger-soft);
+  padding: 10px 12px;
+  border-radius: 8px;
+`;
+
+const Resumo = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+`;
+
+const ResumoItem = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  strong {
+    color: var(--text-primary);
+  }
+`;
+
+function iniciaisDe(nome) {
+  return nome
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0].toUpperCase())
+    .join("");
+}
+
+function formInicial() {
+  const prazosEtapas = {};
+  ETAPAS.forEach((etapa, indice) => {
+    prazosEtapas[etapa.id] = {
+      inicio: somarDias(hojeISO(), indice * 30),
+      fim: somarDias(hojeISO(), indice * 30 + 29),
+    };
+  });
+  return {
+    nome: "",
+    clienteId: "",
+    responsavelIds: [],
+    colaboradorIds: [],
+    orgaoIds: [],
+    tarefas: [],
+    prazosEtapas,
+  };
+}
+
+function formDoPedido(pedido) {
+  const prazosEtapas = {};
+  ETAPAS.forEach((etapa) => {
+    const prazo = pedido.etapas[etapa.id] || {};
+    prazosEtapas[etapa.id] = { inicio: prazo.inicio || "", fim: prazo.fim || "" };
+  });
+  return {
+    nome: pedido.nome,
+    clienteId: pedido.clienteId,
+    responsavelIds: [...pedido.responsavelIds],
+    colaboradorIds: [...pedido.colaboradorIds],
+    orgaoIds: [...pedido.orgaoIds],
+    tarefas: pedido.tarefas.map((tarefa) => ({ ...tarefa })),
+    prazosEtapas,
+  };
+}
 
 export default function ProjetosPage() {
+  const [pedidos, setPedidos] = useState([]);
+  const [contatos, setContatos] = useState([]);
+  const [usuarios, setUsuarios] = useState([]);
+  const [orgaos, setOrgaos] = useState([]);
+  const [showForm, setShowForm] = useState(false);
+  const [showConfirmCancel, setShowConfirmCancel] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(formInicial);
+  const [erro, setErro] = useState("");
+  const [colunaAlvo, setColunaAlvo] = useState(null);
+  const [arrastandoId, setArrastandoId] = useState(null);
+  const arrastandoRef = useRef(null);
+
+  useEffect(() => {
+    listPedidos().then(setPedidos);
+    listContatos().then(setContatos);
+    listUsuarios().then(setUsuarios);
+    listOrgaos().then(setOrgaos);
+  }, []);
+
+  function nomeCliente(id) {
+    const contato = contatos.find((item) => item.id === id);
+    return contato ? contato.nome : "Cliente removido";
+  }
+
+  function abrirCriar() {
+    setEditingId(null);
+    setForm(formInicial());
+    setErro("");
+    setShowForm(true);
+  }
+
+  function abrirEditar(pedido) {
+    setEditingId(pedido.id);
+    setForm(formDoPedido(pedido));
+    setErro("");
+    setShowForm(true);
+  }
+
+  function resetForm() {
+    setShowForm(false);
+    setShowConfirmCancel(false);
+    setEditingId(null);
+    setErro("");
+    setForm(formInicial());
+  }
+
+  function updateField(campo, valor) {
+    setForm((prev) => ({ ...prev, [campo]: valor }));
+  }
+
+  function updatePrazo(etapaId, campo, valor) {
+    setForm((prev) => ({
+      ...prev,
+      prazosEtapas: {
+        ...prev.prazosEtapas,
+        [etapaId]: { ...prev.prazosEtapas[etapaId], [campo]: valor },
+      },
+    }));
+  }
+
+  function adicionarTarefa() {
+    setForm((prev) => ({
+      ...prev,
+      tarefas: [...prev.tarefas, { titulo: "", concluida: false }],
+    }));
+  }
+
+  function alterarTarefa(indice, campo, valor) {
+    setForm((prev) => ({
+      ...prev,
+      tarefas: prev.tarefas.map((tarefa, i) =>
+        i === indice ? { ...tarefa, [campo]: valor } : tarefa
+      ),
+    }));
+  }
+
+  function removerTarefa(indice) {
+    setForm((prev) => ({
+      ...prev,
+      tarefas: prev.tarefas.filter((_, i) => i !== indice),
+    }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    if (!form.nome.trim()) {
+      setErro("Informe o nome do projeto/pedido.");
+      return;
+    }
+    if (!form.clienteId) {
+      setErro("Selecione o cliente (cadastre um contato primeiro, se a lista estiver vazia).");
+      return;
+    }
+
+    const prazoInvalido = ETAPAS.find((etapa) => {
+      const prazo = form.prazosEtapas[etapa.id] || {};
+      return !prazo.inicio || !prazo.fim || prazo.fim < prazo.inicio;
+    });
+    if (prazoInvalido) {
+      setErro(`Confira as datas da etapa "${prazoInvalido.nome}" (término precisa ser depois do início).`);
+      return;
+    }
+
+    const payload = {
+      nome: form.nome,
+      clienteId: form.clienteId,
+      responsavelIds: form.responsavelIds,
+      colaboradorIds: form.colaboradorIds,
+      orgaoIds: form.orgaoIds,
+      tarefas: form.tarefas,
+      prazosEtapas: form.prazosEtapas,
+    };
+
+    if (editingId) {
+      const atualizado = await updatePedido(editingId, payload);
+      setPedidos((prev) => prev.map((pedido) => (pedido.id === editingId ? atualizado : pedido)));
+    } else {
+      const novo = await createPedido(payload);
+      setPedidos((prev) => [...prev, novo]);
+    }
+    resetForm();
+  }
+
+  async function handleDelete(id) {
+    await deletePedido(id);
+    setPedidos((prev) => prev.filter((pedido) => pedido.id !== id));
+    if (editingId === id) resetForm();
+    setDeleteTarget(null);
+  }
+
+  async function aplicarMovimento(pedidoId, etapaId) {
+    if (!pedidoId) return;
+    const atualizado = await moverPedido(pedidoId, etapaId);
+    if (!atualizado) return;
+    setPedidos((prev) => prev.map((pedido) => (pedido.id === atualizado.id ? atualizado : pedido)));
+  }
+
+  async function avancarEtapa(pedido) {
+    const indice = ETAPAS.findIndex((etapa) => etapa.id === pedido.etapaAtual);
+    const proxima = ETAPAS[indice + 1];
+    if (!proxima) return;
+    await aplicarMovimento(pedido.id, proxima.id);
+  }
+
+  function iniciarArrasto(event, pedido) {
+    arrastandoRef.current = pedido.id;
+    setArrastandoId(pedido.id);
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", pedido.id);
+  }
+
+  function finalizarArrasto() {
+    arrastandoRef.current = null;
+    setArrastandoId(null);
+    setColunaAlvo(null);
+  }
+
+  async function soltarNaColuna(event, etapaId) {
+    event.preventDefault();
+    const pedidoId = event.dataTransfer.getData("text/plain") || arrastandoRef.current;
+    setColunaAlvo(null);
+    setArrastandoId(null);
+    arrastandoRef.current = null;
+    if (!pedidoId) return;
+
+    const pedido = pedidos.find((item) => item.id === pedidoId);
+    if (!pedido || pedido.etapaAtual === etapaId) return;
+    await aplicarMovimento(pedidoId, etapaId);
+  }
+
+  const totalPedidos = pedidos.length;
+  const totalAtrasados = pedidos.filter((pedido) => {
+    const prazo = pedido.etapas[pedido.etapaAtual];
+    return prazo && !prazo.concluidoEm && prazoVencido(prazo.fim);
+  }).length;
+
+  const opcoesUsuarios = usuarios.map((usuario) => ({
+    id: usuario.id,
+    label: usuario.nome,
+  }));
+  const opcoesContatos = contatos.map((contato) => ({
+    id: contato.id,
+    label: contato.nome,
+  }));
+  const opcoesOrgaos = orgaos.map((orgao) => ({ id: orgao.id, label: orgao.nome }));
+
   return (
-    <Card
-      title="Projetos"
-      subtitle="Gerenciamento e acompanhamento de projetos"
-    />
+    <PageStack>
+      <Card
+        title="Projetos"
+        subtitle="Kanban por etapa — arraste os pedidos entre as colunas"
+        action={
+          <Button onClick={abrirCriar}>
+            <Plus size={18} />
+            Criar pedido
+          </Button>
+        }
+      >
+        <Resumo>
+          <ResumoItem>
+            <ListChecks size={15} />
+            <strong>{totalPedidos}</strong> pedido(s)
+          </ResumoItem>
+          <ResumoItem>
+            <AlertTriangle size={15} />
+            <strong>{totalAtrasados}</strong> com prazo vencido na etapa atual
+          </ResumoItem>
+          <ResumoItem>
+            <CalendarDays size={15} />
+            Hoje: {formatarData(hojeISO())}
+          </ResumoItem>
+        </Resumo>
+      </Card>
+
+      <Modal
+        open={showForm}
+        onClose={() => setShowConfirmCancel(true)}
+        title={editingId ? "Editar pedido" : "Criar pedido"}
+        subtitle="Dados do projeto, equipe e prazos de cada etapa"
+        maxWidth="820px"
+      >
+        <Form onSubmit={handleSubmit}>
+          {erro && <Erro>{erro}</Erro>}
+
+          <Section>
+            <legend>Dados do pedido</legend>
+            <Input
+              label="Nome do projeto *"
+              placeholder="Ex.: Residência Igatu"
+              value={form.nome}
+              onChange={(e) => updateField("nome", e.target.value)}
+              required
+            />
+            <Field>
+              Cliente *
+              <SelectWrap>
+                <Users size={16} />
+                <select
+                  value={form.clienteId}
+                  onChange={(e) => updateField("clienteId", e.target.value)}
+                  required
+                >
+                  <option value="">Selecione um contato…</option>
+                  {opcoesContatos.map((contato) => (
+                    <option key={contato.id} value={contato.id}>
+                      {contato.label}
+                    </option>
+                  ))}
+                </select>
+              </SelectWrap>
+              {opcoesContatos.length === 0 && (
+                <small>Nenhum contato cadastrado — crie um na página Contatos.</small>
+              )}
+            </Field>
+          </Section>
+
+          <Section>
+            <legend>Equipe</legend>
+            <Field>
+              Responsáveis
+              <ChipPicker
+                options={opcoesUsuarios}
+                value={form.responsavelIds}
+                onChange={(ids) => updateField("responsavelIds", ids)}
+                emptyLabel="Nenhum usuário cadastrado."
+              />
+            </Field>
+            <Field>
+              Colaboradores
+              <ChipPicker
+                options={opcoesUsuarios}
+                value={form.colaboradorIds}
+                onChange={(ids) => updateField("colaboradorIds", ids)}
+                emptyLabel="Nenhum usuário cadastrado."
+              />
+            </Field>
+          </Section>
+
+          <Section>
+            <legend>Órgãos de aprovação</legend>
+            <ChipPicker
+              options={opcoesOrgaos}
+              value={form.orgaoIds}
+              onChange={(ids) => updateField("orgaoIds", ids)}
+              emptyLabel="Nenhum órgão cadastrado — cadastre em Órgãos de Aprovação."
+            />
+          </Section>
+
+          <Section>
+            <legend>Tarefas</legend>
+            {form.tarefas.length === 0 && (
+              <small>Nenhuma tarefa ainda. Adicione as tarefas do pedido.</small>
+            )}
+            {form.tarefas.map((tarefa, indice) => (
+              <TarefaRow key={tarefa.id || `nova-${indice}`}>
+                <TarefaCheck>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(tarefa.concluida)}
+                    onChange={(e) => alterarTarefa(indice, "concluida", e.target.checked)}
+                    aria-label="Tarefa concluída"
+                  />
+                  <TarefaTexto
+                    placeholder="Descrição da tarefa"
+                    value={tarefa.titulo}
+                    onChange={(e) => alterarTarefa(indice, "titulo", e.target.value)}
+                  />
+                </TarefaCheck>
+                <IconButton
+                  type="button"
+                  $perigo
+                  onClick={() => removerTarefa(indice)}
+                  aria-label="Remover tarefa"
+                >
+                  <Trash2 size={16} />
+                </IconButton>
+              </TarefaRow>
+            ))}
+            <div>
+              <Button type="button" variant="secondary" size="sm" onClick={adicionarTarefa}>
+                <Plus size={15} />
+                Adicionar tarefa
+              </Button>
+            </div>
+          </Section>
+
+          <Section>
+            <legend>Prazos por etapa</legend>
+            <PrazosTable>
+              {ETAPAS.map((etapa) => (
+                <PrazoRow key={etapa.id}>
+                  <strong>{etapa.nome}</strong>
+                  <DateInput
+                    type="date"
+                    aria-label={`Início de ${etapa.nome}`}
+                    value={form.prazosEtapas[etapa.id]?.inicio || ""}
+                    onChange={(e) => updatePrazo(etapa.id, "inicio", e.target.value)}
+                    required
+                  />
+                  <DateInput
+                    type="date"
+                    aria-label={`Término de ${etapa.nome}`}
+                    value={form.prazosEtapas[etapa.id]?.fim || ""}
+                    onChange={(e) => updatePrazo(etapa.id, "fim", e.target.value)}
+                    required
+                  />
+                </PrazoRow>
+              ))}
+            </PrazosTable>
+          </Section>
+
+          <FormActions>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setShowConfirmCancel(true)}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit">{editingId ? "Salvar alterações" : "Criar pedido"}</Button>
+          </FormActions>
+        </Form>
+      </Modal>
+
+      <ConfirmModal
+        open={showConfirmCancel}
+        onConfirm={resetForm}
+        onCancel={() => setShowConfirmCancel(false)}
+      />
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Confirmar exclusão"
+        message={
+          deleteTarget
+            ? `Tem certeza que deseja excluir o pedido "${deleteTarget.nome}"?`
+            : ""
+        }
+        confirmLabel="Sim, excluir"
+        cancelLabel="Voltar"
+        onConfirm={() => deleteTarget && handleDelete(deleteTarget.id)}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
+      <BoardScroll>
+        <Board>
+          {ETAPAS.map((etapa) => {
+            const itens = pedidos.filter((pedido) => pedido.etapaAtual === etapa.id);
+            return (
+              <Column
+                key={etapa.id}
+                $alvo={colunaAlvo === etapa.id}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  if (colunaAlvo !== etapa.id) setColunaAlvo(etapa.id);
+                }}
+                onDragLeave={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    setColunaAlvo((atual) => (atual === etapa.id ? null : atual));
+                  }
+                }}
+                onDrop={(event) => soltarNaColuna(event, etapa.id)}
+              >
+                <ColumnHeader>
+                  <h3>{etapa.nome}</h3>
+                  <Count>{itens.length}</Count>
+                </ColumnHeader>
+
+                {itens.length === 0 && <EmptyColumn>Arraste um pedido para cá</EmptyColumn>}
+
+                {itens.map((pedido) => {
+                  const prazo = pedido.etapas[etapa.id] || {};
+                  const atrasado = !prazo.concluidoEm && prazoVencido(prazo.fim);
+                  const tarefasConcluidas = pedido.tarefas.filter((tarefa) => tarefa.concluida).length;
+                  const responsaveis = pedido.responsavelIds
+                    .map((id) => usuarios.find((usuario) => usuario.id === id))
+                    .filter(Boolean);
+                  const indiceEtapa = ETAPAS.findIndex((item) => item.id === etapa.id);
+                  const temProxima = indiceEtapa < ETAPAS.length - 1;
+
+                  return (
+                    <CardItem
+                      key={pedido.id}
+                      draggable
+                      $arrastando={arrastandoId === pedido.id}
+                      onDragStart={(event) => iniciarArrasto(event, pedido)}
+                      onDragEnd={finalizarArrasto}
+                    >
+                      <CardTitle type="button" onClick={() => abrirEditar(pedido)}>
+                        {pedido.nome}
+                      </CardTitle>
+                      <CardCliente>{nomeCliente(pedido.clienteId)}</CardCliente>
+
+                      {responsaveis.length > 0 && (
+                        <Avatares title={responsaveis.map((r) => r.nome).join(", ")}>
+                          {responsaveis.slice(0, 4).map((responsavel) => (
+                            <span key={responsavel.id}>{iniciaisDe(responsavel.nome)}</span>
+                          ))}
+                          {responsaveis.length > 4 && <span>+{responsaveis.length - 4}</span>}
+                        </Avatares>
+                      )}
+
+                      <CardMeta>
+                        {prazo.concluidoEm ? (
+                          <MetaPill $tom="ok">
+                            <CheckCircle2 size={13} />
+                            Concluída em {formatarData(prazo.concluidoEm)}
+                          </MetaPill>
+                        ) : (
+                          <MetaPill $tom={atrasado ? "atraso" : undefined}>
+                            <CalendarDays size={13} />
+                            Prazo: {formatarData(prazo.fim)}
+                            {atrasado && ` (${Math.abs(diferencaEmDias(prazo.fim, hojeISO()))}d atrás)`}
+                          </MetaPill>
+                        )}
+                        {pedido.tarefas.length > 0 && (
+                          <MetaPill>
+                            <ListChecks size={13} />
+                            {tarefasConcluidas}/{pedido.tarefas.length}
+                          </MetaPill>
+                        )}
+                      </CardMeta>
+
+                      <CardFooter>
+                        <FooterActions>
+                          <IconButton
+                            type="button"
+                            onClick={() => abrirEditar(pedido)}
+                            aria-label={`Editar ${pedido.nome}`}
+                            title="Editar"
+                          >
+                            <Pencil size={15} />
+                          </IconButton>
+                          <IconButton
+                            type="button"
+                            $perigo
+                            onClick={() => setDeleteTarget(pedido)}
+                            aria-label={`Excluir ${pedido.nome}`}
+                            title="Excluir"
+                          >
+                            <Trash2 size={15} />
+                          </IconButton>
+                        </FooterActions>
+                        {temProxima && (
+                          <IconButton
+                            type="button"
+                            onClick={() => avancarEtapa(pedido)}
+                            aria-label={`Avançar ${pedido.nome} para a próxima etapa`}
+                            title="Avançar etapa"
+                          >
+                            <ChevronRight size={17} />
+                          </IconButton>
+                        )}
+                      </CardFooter>
+                    </CardItem>
+                  );
+                })}
+              </Column>
+            );
+          })}
+        </Board>
+      </BoardScroll>
+    </PageStack>
   );
 }
