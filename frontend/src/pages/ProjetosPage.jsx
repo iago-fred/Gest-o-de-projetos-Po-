@@ -226,6 +226,25 @@ const CardItem = styled.article`
   `}
 `;
 
+const TimelineComRotulos = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const TimelineRotulos = styled.div`
+  display: grid;
+  grid-template-columns: repeat(${ETAPAS.length}, minmax(0, 1fr));
+  gap: 3px;
+`;
+
+const RotuloEtapa = styled.span`
+  font-size: 0.64rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text-secondary);
+`;
+
 const Timeline = styled.div`
   display: flex;
   gap: 3px;
@@ -850,6 +869,7 @@ export default function ProjetosPage() {
     label: contato.nome,
   }));
   const opcoesOrgaos = orgaos.map((orgao) => ({ id: orgao.id, label: orgao.nome }));
+  const pedidoEmEdicao = editingId ? pedidos.find((pedido) => pedido.id === editingId) : null;
   const orgaosSelecionados = orgaos.filter((orgao) => form.orgaoIds.includes(orgao.id));
 
   return (
@@ -897,6 +917,38 @@ export default function ProjetosPage() {
       >
         <Form onSubmit={handleSubmit}>
           {erro && <Erro>{erro}</Erro>}
+
+          <Section>
+            <legend>Progresso das etapas</legend>
+            <TimelineComRotulos>
+              <Timeline>
+                {ETAPAS.map((etapa) => {
+                  const prazoSalvo = (pedidoEmEdicao && pedidoEmEdicao.etapas[etapa.id]) || {};
+                  const prazoForm = form.prazosEtapas[etapa.id] || {};
+                  const estado = prazoSalvo.concluidoEm
+                    ? "concluida"
+                    : pedidoEmEdicao && pedidoEmEdicao.etapaAtual === etapa.id
+                      ? "atual"
+                      : "futura";
+                  const detalhe = [
+                    prazoForm.inicio ? `início ${formatarData(prazoForm.inicio)}` : "",
+                    prazoForm.fim ? `término ${formatarData(prazoForm.fim)}` : "",
+                    prazoSalvo.concluidoEm ? `concluída em ${formatarData(prazoSalvo.concluidoEm)}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <EtapaSeg key={etapa.id} $estado={estado} title={`${etapa.nome} · ${detalhe}`} />
+                  );
+                })}
+              </Timeline>
+              <TimelineRotulos>
+                {ETAPAS.map((etapa) => (
+                  <RotuloEtapa key={etapa.id}>{etapa.nome}</RotuloEtapa>
+                ))}
+              </TimelineRotulos>
+            </TimelineComRotulos>
+          </Section>
 
           <Section>
             <legend>Dados do pedido</legend>
@@ -1176,29 +1228,6 @@ export default function ProjetosPage() {
                       onDragStart={(event) => iniciarArrasto(event, pedido)}
                       onDragEnd={finalizarArrasto}
                     >
-                      <Timeline aria-hidden="true">
-                        {ETAPAS.map((etapaTimeline) => {
-                          const prazoTimeline = pedido.etapas[etapaTimeline.id] || {};
-                          const estado = prazoTimeline.concluidoEm
-                            ? "concluida"
-                            : etapaTimeline.id === pedido.etapaAtual
-                              ? "atual"
-                              : "futura";
-                          return (
-                            <EtapaSeg
-                              key={etapaTimeline.id}
-                              $estado={estado}
-                              title={`${etapaTimeline.nome}${
-                                prazoTimeline.concluidoEm
-                                  ? ` · concluída em ${formatarData(prazoTimeline.concluidoEm)}`
-                                  : prazoTimeline.fim
-                                    ? ` · prazo ${formatarData(prazoTimeline.fim)}`
-                                    : ""
-                              }`}
-                            />
-                          );
-                        })}
-                      </Timeline>
                       <CardTitle type="button" onClick={() => abrirEditar(pedido)}>
                         {pedido.nome}
                       </CardTitle>
@@ -1253,18 +1282,10 @@ export default function ProjetosPage() {
                           </IconButton>
                           <IconButton
                             type="button"
+                            tom="perigo"
                             onClick={() => setCancelarTarget(pedido)}
                             aria-label={`Cancelar ${pedido.nome}`}
                             title="Cancelar projeto"
-                          >
-                            <Ban size={ICONE.sm} />
-                          </IconButton>
-                          <IconButton
-                            type="button"
-                            tom="perigo"
-                            onClick={() => setDeleteTarget(pedido)}
-                            aria-label={`Excluir ${pedido.nome}`}
-                            title="Excluir"
                           >
                             <Trash2 size={ICONE.sm} />
                           </IconButton>
