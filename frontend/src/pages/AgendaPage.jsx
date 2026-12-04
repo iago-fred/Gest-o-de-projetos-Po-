@@ -10,10 +10,12 @@ import {
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import IconButton from "../components/ui/IconButton";
+import { useAuth } from "../context/AuthContext";
 import { ETAPAS, listPedidos } from "../services/projetosService";
 import { listContatos } from "../services/contatosService";
 import { formatarData, hojeISO, prazoVencido } from "../utils/datas";
 import { ICONE } from "../styles/designTokens";
+import { podeVerPedido } from "../utils/permissoes";
 
 const DIAS_SEMANA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
@@ -280,12 +282,13 @@ function chaveDia(ano, mes, dia) {
 
 function tomDoEvento(evento, hoje) {
   if (evento.concluida) return "concluida";
-  if (evento.fim < hoje) return "atraso";
+  if (evento.tipo === "fim" && evento.fim && evento.fim < hoje) return "atraso";
   if (evento.etapaAtual) return "atual";
   return "neutro";
 }
 
 export default function AgendaPage() {
+  const { user } = useAuth();
   const [pedidos, setPedidos] = useState([]);
   const [contatos, setContatos] = useState([]);
   const hoje = hojeISO();
@@ -303,12 +306,12 @@ export default function AgendaPage() {
     const lista = [];
     pedidos.forEach((pedido) => {
       if (pedido.concluidoEm || pedido.canceladoEm) return; // concluído/cancelado não tem prazo pendente
+      if (!podeVerPedido(user, pedido)) return; // colaborador só vê os projetos dele
       const cliente = contatos.find((contato) => contato.id === pedido.clienteId);
       ETAPAS.forEach((etapa) => {
         const prazo = pedido.etapas[etapa.id];
-        if (!prazo || !prazo.fim) return;
-        lista.push({
-          id: `${pedido.id}-${etapa.id}`,
+        if (!prazo) return;
+        const base = {
           pedidoId: pedido.id,
           pedidoNome: pedido.nome,
           cliente: cliente ? cliente.nome : "",
@@ -318,17 +321,33 @@ export default function AgendaPage() {
           concluida: Boolean(prazo.concluidoEm),
           concluidoEm: prazo.concluidoEm,
           etapaAtual: pedido.etapaAtual === etapa.id,
-        });
+        };
+        if (prazo.inicio) {
+          lista.push({
+            ...base,
+            id: `${pedido.id}-${etapa.id}-inicio`,
+            tipo: "inicio",
+            data: prazo.inicio,
+          });
+        }
+        if (prazo.fim) {
+          lista.push({
+            ...base,
+            id: `${pedido.id}-${etapa.id}-fim`,
+            tipo: "fim",
+            data: prazo.fim,
+          });
+        }
       });
     });
     return lista;
-  }, [pedidos, contatos]);
+  }, [pedidos, contatos, user]);
 
   const porDia = useMemo(() => {
     const mapa = new Map();
     eventos.forEach((evento) => {
-      if (!mapa.has(evento.fim)) mapa.set(evento.fim, []);
-      mapa.get(evento.fim).push(evento);
+      if (!mapa.has(evento.data)) mapa.set(evento.data, []);
+      mapa.get(evento.data).push(evento);
     });
     return mapa;
   }, [eventos]);
@@ -370,13 +389,14 @@ export default function AgendaPage() {
 
   const proximosSeteDias = eventos.filter((evento) => {
     if (evento.concluida) return false;
-    const alvo = new Date(`${evento.fim}T12:00:00`).getTime();
+    const alvo = new Date(`${evento.data}T12:00:00`).getTime();
     const agora = new Date(`${hoje}T12:00:00`).getTime();
     return alvo >= agora && alvo <= agora + 7 * 86400000;
   }).length;
 
   const atrasados = eventos.filter(
-    (evento) => !evento.concluida && prazoVencido(evento.fim)
+    (evento) =>
+      evento.tipo === "fim" && !evento.concluida && prazoVencido(evento.fim)
   ).length;
 
   return (
@@ -394,11 +414,11 @@ export default function AgendaPage() {
         <Resumo>
           <ResumoItem>
             <Flag size={ICONE.sm} />
-            <strong>{proximosSeteDias}</strong> prazo(s) nos próximos 7 dias
+            <strong>{proximosSeteDias}</strong> evento(s) nos próximos 7 dias
           </ResumoItem>
           <ResumoItem>
             <AlertTriangle size={ICONE.sm} />
-            <strong>{atrasados}</strong> prazo(s) vencido(s)
+            <strong>{atrasados}</strong> prazo(s) de etapa vencido(s)
           </ResumoItem>
           <ResumoItem>
             <CalendarDays size={ICONE.sm} />
@@ -410,6 +430,7 @@ export default function AgendaPage() {
           <LegendaItem $cor="#e8eefb">Etapa atual do projeto</LegendaItem>
           <LegendaItem $cor="var(--danger-soft)">Prazo vencido</LegendaItem>
           <LegendaItem $cor="var(--success-soft)">Etapa concluída</LegendaItem>
+          <span>▸ início da etapa · sem prefixo = prazo (término)</span>
         </Legenda>
       </Card>
 
@@ -452,7 +473,14 @@ export default function AgendaPage() {
                 >
                   <NumeroDia $hoje={celula.chave === hoje}>{celula.dia}</NumeroDia>
                   {visiveis.map((evento) => (
-                    <Chip key={evento.id} $tom={tomDoEvento(evento, hoje)} title={`${evento.pedidoNome} · ${evento.etapaNome}`}>
+                    <Chip
+                      key={evento.id}
+                      $tom={tomDoEvento(evento, hoje)}
+                      title={`${evento.pedidoNome} · ${evento.etapaNome} · ${
+                        evento.tipo === "inicio" ? "início" : "prazo"
+                      } ${formatarData(evento.data)}`}
+                    >
+                      {evento.tipo === "inicio" ? "▸ " : ""}
                       {evento.etapaNome} · {evento.pedidoNome}
                     </Chip>
                   ))}
@@ -468,7 +496,7 @@ export default function AgendaPage() {
               <PainelSub>
                 {eventosDoDia.length === 0
                   ? "Nenhum prazo nesta data."
-                  : `${eventosDoDia.length} prazo(s) de etapa`}
+                  : `${eventosDoDia.length} data(s) de etapa`}
               </PainelSub>
             </div>
 
@@ -481,16 +509,18 @@ export default function AgendaPage() {
                     <strong>{evento.pedidoNome}</strong>
                     <EventoMeta>
                       <Flag size={ICONE.xs} />
-                      {evento.etapaNome}
+                      {evento.tipo === "inicio" ? "Início" : "Prazo"} · {evento.etapaNome}
                       {evento.etapaAtual ? " · etapa atual" : ""}
                     </EventoMeta>
                     {evento.cliente && <EventoMeta>Cliente: {evento.cliente}</EventoMeta>}
                     <EventoMeta>
-                      {evento.concluida
-                        ? `Concluída em ${formatarData(evento.concluidoEm)}`
-                        : evento.fim < hoje
-                          ? `Vencido em ${formatarData(evento.fim)}`
-                          : `Prazo: ${formatarData(evento.fim)}`}
+                      {evento.tipo === "inicio"
+                        ? `Início em ${formatarData(evento.data)}`
+                        : evento.concluida
+                          ? `Concluída em ${formatarData(evento.concluidoEm)}`
+                          : evento.fim < hoje
+                            ? `Vencido em ${formatarData(evento.fim)}`
+                            : `Prazo: ${formatarData(evento.fim)}`}
                     </EventoMeta>
                   </Evento>
                 ))}

@@ -14,6 +14,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import ChipPicker from "../components/ui/ChipPicker";
@@ -23,6 +24,7 @@ import IconButton from "../components/ui/IconButton";
 import Modal from "../components/ui/Modal";
 import {
   ETAPAS,
+  alternarEtapaConcluida,
   cancelarPedido,
   concluirPedido,
   createPedido,
@@ -43,6 +45,7 @@ import {
   somarDias,
 } from "../utils/datas";
 import { ICONE } from "../styles/designTokens";
+import { podeCheckar, podeGerenciar, podeVerPedido } from "../utils/permissoes";
 
 const PageStack = styled.div`
   display: flex;
@@ -259,6 +262,23 @@ const RotuloData = styled.span`
   line-height: 1.2;
   color: var(--text-secondary);
   white-space: nowrap;
+`;
+
+const EtapaCheck = styled.label`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 0.6rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+
+  input {
+    width: 12px;
+    height: 12px;
+    accent-color: var(--success);
+    flex-shrink: 0;
+  }
 `;
 
 const RotuloConcluida = styled.span`
@@ -665,6 +685,9 @@ function formDoPedido(pedido) {
 }
 
 export default function ProjetosPage() {
+  const { user } = useAuth();
+  const gerenciar = podeGerenciar(user);
+  const checkar = podeCheckar(user);
   const [pedidos, setPedidos] = useState([]);
   const [contatos, setContatos] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
@@ -832,6 +855,13 @@ export default function ProjetosPage() {
     setConcluirTarget(null);
   }
 
+  async function alternarEtapa(etapaId) {
+    if (!editingId || !checkar) return;
+    const atualizado = await alternarEtapaConcluida(editingId, etapaId);
+    if (!atualizado) return;
+    setPedidos((prev) => prev.map((item) => (item.id === atualizado.id ? atualizado : item)));
+  }
+
   async function handleReabrir(pedido) {
     const atualizado = await reabrirPedido(pedido.id);
     setPedidos((prev) => prev.map((item) => (item.id === atualizado.id ? atualizado : item)));
@@ -870,9 +900,10 @@ export default function ProjetosPage() {
     await aplicarMovimento(pedidoId, etapaId);
   }
 
-  const ativos = pedidos.filter((pedido) => !pedido.concluidoEm && !pedido.canceladoEm);
-  const concluidos = pedidos.filter((pedido) => pedido.concluidoEm);
-  const cancelados = pedidos.filter((pedido) => pedido.canceladoEm && !pedido.concluidoEm);
+  const visiveis = pedidos.filter((pedido) => podeVerPedido(user, pedido));
+  const ativos = visiveis.filter((pedido) => !pedido.concluidoEm && !pedido.canceladoEm);
+  const concluidos = visiveis.filter((pedido) => pedido.concluidoEm);
+  const cancelados = visiveis.filter((pedido) => pedido.canceladoEm && !pedido.concluidoEm);
   function soltarNaZonaConcluir(event) {
     event.preventDefault();
     const pedidoId = event.dataTransfer.getData("text/plain") || arrastandoRef.current;
@@ -908,10 +939,12 @@ export default function ProjetosPage() {
         title="Projetos"
         subtitle="Kanban por etapa — arraste os pedidos entre as colunas"
         action={
-          <Button onClick={abrirCriar}>
-            <Plus size={ICONE.md} />
-            Criar pedido
-          </Button>
+          gerenciar ? (
+            <Button onClick={abrirCriar}>
+              <Plus size={ICONE.md} />
+              Criar pedido
+            </Button>
+          ) : null
         }
       >
         <Resumo>
@@ -941,7 +974,7 @@ export default function ProjetosPage() {
       <Modal
         open={showForm}
         onClose={() => setShowConfirmCancel(true)}
-        title={editingId ? "Editar pedido" : "Criar pedido"}
+        title={editingId ? (gerenciar ? "Editar pedido" : "Detalhes do pedido") : "Criar pedido"}
         subtitle="Dados do projeto, equipe e prazos de cada etapa"
         maxWidth="820px"
       >
@@ -989,6 +1022,16 @@ export default function ProjetosPage() {
                       {prazoSalvo.concluidoEm && (
                         <RotuloConcluida>✓ {dataCurta(prazoSalvo.concluidoEm)}</RotuloConcluida>
                       )}
+                      <EtapaCheck>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(prazoSalvo.concluidoEm)}
+                          onChange={() => alternarEtapa(etapa.id)}
+                          disabled={!checkar || !pedidoEmEdicao}
+                          aria-label={`Concluir etapa ${etapa.nome}`}
+                        />
+                        concluída
+                      </EtapaCheck>
                     </RotuloColuna>
                   );
                 })}
@@ -1003,6 +1046,7 @@ export default function ProjetosPage() {
               placeholder="Ex.: Residência Igatu"
               value={form.nome}
               onChange={(e) => updateField("nome", e.target.value)}
+              disabled={!gerenciar}
               required
             />
             <Field>
@@ -1012,6 +1056,7 @@ export default function ProjetosPage() {
                 <select
                   value={form.clienteId}
                   onChange={(e) => updateField("clienteId", e.target.value)}
+                  disabled={!gerenciar}
                   required
                 >
                   <option value="">Selecione um contato…</option>
@@ -1037,6 +1082,7 @@ export default function ProjetosPage() {
                 value={form.responsavelIds}
                 onChange={(ids) => updateField("responsavelIds", ids)}
                 emptyLabel="Nenhum usuário cadastrado."
+                desabilitado={!gerenciar}
               />
             </FieldBlock>
             <FieldBlock>
@@ -1046,6 +1092,7 @@ export default function ProjetosPage() {
                 value={form.colaboradorIds}
                 onChange={(ids) => updateField("colaboradorIds", ids)}
                 emptyLabel="Nenhum usuário cadastrado."
+                desabilitado={!gerenciar}
               />
             </FieldBlock>
           </Section>
@@ -1057,6 +1104,7 @@ export default function ProjetosPage() {
               value={form.orgaoIds}
               onChange={(ids) => updateField("orgaoIds", ids)}
               emptyLabel="Nenhum órgão cadastrado — cadastre em Órgãos de Aprovação."
+              desabilitado={!gerenciar}
             />
           </Section>
 
@@ -1075,6 +1123,7 @@ export default function ProjetosPage() {
                           type="checkbox"
                           checked={Boolean(form.docsConcluidos[chave])}
                           onChange={() => alternarDocumento(chave)}
+                          disabled={!checkar}
                         />
                         {documento}
                       </DocItem>
@@ -1098,11 +1147,13 @@ export default function ProjetosPage() {
                     checked={Boolean(tarefa.concluida)}
                     onChange={(e) => alterarTarefa(indice, "concluida", e.target.checked)}
                     aria-label="Tarefa concluída"
+                    disabled={!gerenciar}
                   />
                   <TarefaTexto
                     placeholder="Descrição da tarefa"
                     value={tarefa.titulo}
                     onChange={(e) => alterarTarefa(indice, "titulo", e.target.value)}
+                    disabled={!gerenciar}
                   />
                 </TarefaCheck>
                 <TarefaData
@@ -1110,6 +1161,7 @@ export default function ProjetosPage() {
                   aria-label="Prazo da tarefa"
                   value={tarefa.prazo || ""}
                   onChange={(e) => alterarTarefa(indice, "prazo", e.target.value)}
+                  disabled={!gerenciar}
                 />
                 <IconButton
                   type="button"
@@ -1121,12 +1173,14 @@ export default function ProjetosPage() {
                 </IconButton>
               </TarefaRow>
             ))}
-            <div>
-              <Button type="button" variant="secondary" size="sm" onClick={adicionarTarefa}>
-                <Plus size={ICONE.sm} />
-                Adicionar tarefa
-              </Button>
-            </div>
+            {gerenciar && (
+              <div>
+                <Button type="button" variant="secondary" size="sm" onClick={adicionarTarefa}>
+                  <Plus size={ICONE.sm} />
+                  Adicionar tarefa
+                </Button>
+              </div>
+            )}
           </Section>
 
           <Section>
@@ -1158,11 +1212,13 @@ export default function ProjetosPage() {
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setShowConfirmCancel(true)}
+              onClick={() => (gerenciar ? setShowConfirmCancel(true) : resetForm())}
             >
-              Cancelar
+              {gerenciar ? "Cancelar" : "Fechar"}
             </Button>
-            <Button type="submit">{editingId ? "Salvar alterações" : "Criar pedido"}</Button>
+            {gerenciar && (
+              <Button type="submit">{editingId ? "Salvar alterações" : "Criar pedido"}</Button>
+            )}
           </FormActions>
         </Form>
       </Modal>
@@ -1269,9 +1325,11 @@ export default function ProjetosPage() {
                   return (
                     <CardItem
                       key={pedido.id}
-                      draggable
+                      draggable={gerenciar}
                       $arrastando={arrastandoId === pedido.id}
-                      onDragStart={(event) => iniciarArrasto(event, pedido)}
+                      onDragStart={(event) => {
+                        if (gerenciar) iniciarArrasto(event, pedido);
+                      }}
                       onDragEnd={finalizarArrasto}
                     >
                       <CardTitle type="button" onClick={() => abrirEditar(pedido)}>
@@ -1326,17 +1384,19 @@ export default function ProjetosPage() {
                           >
                             <Eye size={ICONE.sm} />
                           </IconButton>
-                          <IconButton
-                            type="button"
-                            tom="perigo"
-                            onClick={() => setCancelarTarget(pedido)}
-                            aria-label={`Cancelar ${pedido.nome}`}
-                            title="Cancelar projeto"
-                          >
-                            <Trash2 size={ICONE.sm} />
-                          </IconButton>
+                          {gerenciar && (
+                            <IconButton
+                              type="button"
+                              tom="perigo"
+                              onClick={() => setCancelarTarget(pedido)}
+                              aria-label={`Cancelar ${pedido.nome}`}
+                              title="Cancelar projeto"
+                            >
+                              <Trash2 size={ICONE.sm} />
+                            </IconButton>
+                          )}
                         </FooterActions>
-                        {temProxima ? (
+                        {!gerenciar ? null : temProxima ? (
                           <IconButton
                             type="button"
                             onClick={() => avancarEtapa(pedido)}

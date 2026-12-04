@@ -19,8 +19,13 @@ const Chip = styled.button`
   font-weight: 500;
   transition: border-color 0.15s, background-color 0.15s, color 0.15s;
 
-  &:hover {
+  &:hover:not(:disabled) {
     border-color: var(--azul);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: default;
   }
 
   ${({ $ativo }) =>
@@ -37,8 +42,9 @@ const Vazio = styled.p`
   color: var(--text-secondary);
 `;
 
-export default function ChipPicker({ options, value, onChange, emptyLabel }) {
+export default function ChipPicker({ options, value, onChange, emptyLabel, desabilitado }) {
   function toggle(id) {
+    if (desabilitado) return;
     if (value.includes(id)) {
       onChange(value.filter((item) => item !== id));
       return;
@@ -59,6 +65,7 @@ export default function ChipPicker({ options, value, onChange, emptyLabel }) {
           $ativo={value.includes(option.id)}
           onClick={() => toggle(option.id)}
           aria-pressed={value.includes(option.id)}
+          disabled={desabilitado}
         >
           {option.label}
         </Chip>

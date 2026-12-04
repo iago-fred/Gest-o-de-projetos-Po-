@@ -317,6 +317,26 @@ export async function cancelarPedido(id) {
   return atualizado ? copiar(atualizado) : null;
 }
 
+// Marca/desmarca a conclusão de uma etapa (usado no check-list da timeline).
+export async function alternarEtapaConcluida(id, etapaId) {
+  let atualizado = null;
+  pedidos = pedidos.map((pedido) => {
+    if (pedido.id !== id || pedido.canceladoEm) return pedido;
+    const base = copiar(pedido);
+    if (!base.etapas[etapaId]) return pedido;
+    const etapas = normalizarEtapas(base.etapas);
+    etapas[etapaId].concluidoEm = etapas[etapaId].concluidoEm ? null : hojeISO();
+    atualizado = {
+      ...base,
+      etapas,
+      atualizadoEm: new Date().toISOString(),
+    };
+    return atualizado;
+  });
+  salvar(pedidos);
+  return atualizado ? copiar(atualizado) : null;
+}
+
 export async function toggleTarefaPedido(pedidoId, tarefaId) {
   let atualizado = null;
   pedidos = pedidos.map((pedido) => {
