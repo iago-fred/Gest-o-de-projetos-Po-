@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.models import Role
 from app.schemas.common import ORMModel, PatchModel
@@ -32,3 +32,10 @@ class UserUpdate(PatchModel):
     phone: str | None = Field(default=None, max_length=40)
     role: Role | None = None
     is_active: bool | None = None
+    # Reset de senha por um gestor (o campo vazio significa "manter").
+    password: str | None = Field(default=None, min_length=8, max_length=128)
+
+    @field_validator("password", mode="before")
+    @classmethod
+    def _senha_vazia_e_nula(cls, valor):
+        return valor or None

@@ -7,6 +7,7 @@ import ConfirmModal from "../components/ui/ConfirmModal";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
 import { ICONE } from "../styles/designTokens";
+import { useAuth } from "../context/AuthContext";
 import {
   createUsuario,
   deleteUsuario,
@@ -30,6 +31,14 @@ const Form = styled.form`
   display: flex;
   flex-direction: column;
   gap: 14px;
+`;
+
+const ErrorText = styled.p`
+  font-size: 0.84rem;
+  color: var(--danger);
+  background-color: var(--danger-soft);
+  padding: 8px 12px;
+  border-radius: 8px;
 `;
 
 const SelectField = styled.label`
@@ -120,7 +129,9 @@ const INITIAL_FORM = {
 };
 
 export default function UsuariosPage() {
+  const { user: usuarioLogado, logout } = useAuth();
   const [usuarios, setUsuarios] = useState([]);
+  const [erro, setErro] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [showConfirmCancel, setShowConfirmCancel] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -139,10 +150,12 @@ export default function UsuariosPage() {
     setShowForm(false);
     setShowConfirmCancel(false);
     setEditingId(null);
+    setErro("");
     setForm(INITIAL_FORM);
   }
 
   function handleEdit(usuario) {
+    setErro("");
     setEditingId(usuario.id);
     setForm({
       nome: usuario.nome,
@@ -166,8 +179,24 @@ export default function UsuariosPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!form.nome.trim() || !form.username.trim() || !form.email.trim() || !form.nivel) return;
-    if (!editingId && !form.senha.trim()) return;
+    setErro("");
+
+    if (!form.nome.trim() || !form.username.trim() || !form.email.trim() || !form.nivel) {
+      setErro("Preencha nome, usuário, e-mail e nível.");
+      return;
+    }
+    if (!editingId && !form.senha) {
+      setErro("Informe a senha do novo usuário.");
+      return;
+    }
+    if (form.senha && form.senha.length < 8) {
+      setErro("A senha precisa ter pelo menos 8 caracteres.");
+      return;
+    }
+
+    const trocouPropriaSenha = Boolean(
+      editingId && String(editingId) === String(usuarioLogado?.id) && form.senha
+    );
 
     const payload = {
       nome: form.nome.trim(),
@@ -178,14 +207,22 @@ export default function UsuariosPage() {
       nivel: form.nivel,
     };
 
-    if (editingId) {
-      const atualizado = await updateUsuario(editingId, payload);
-      setUsuarios((prev) => prev.map((u) => (u.id === editingId ? atualizado : u)));
-    } else {
-      const novo = await createUsuario(payload);
-      setUsuarios((prev) => [...prev, novo]);
+    try {
+      if (editingId) {
+        const atualizado = await updateUsuario(editingId, payload);
+        setUsuarios((prev) => prev.map((u) => (u.id === editingId ? atualizado : u)));
+      } else {
+        const novo = await createUsuario(payload);
+        setUsuarios((prev) => [...prev, novo]);
+      }
+    } catch (falha) {
+      setErro(falha?.message || "Não foi possível salvar o usuário.");
+      return;
     }
+
     resetForm();
+    // Trocar a própria senha invalida o token atual: volta para o login.
+    if (trocouPropriaSenha) logout();
   };
 
   function getNivelLabel(nivel) {
@@ -212,6 +249,8 @@ export default function UsuariosPage() {
         subtitle="E-mail é o login; senha é obrigatória no cadastro"
       >
         <Form onSubmit={handleSubmit}>
+          {erro && <ErrorText role="alert">{erro}</ErrorText>}
+
           <Input
             label="Nome *"
             icon={User}

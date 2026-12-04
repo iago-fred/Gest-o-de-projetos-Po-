@@ -28,13 +28,17 @@ export async function createUsuario(data) {
 }
 
 export async function updateUsuario(id, data) {
-  const atualizado = await api.patch(`/users/${id}`, {
+  const payload = {
     name: data.nome.trim(),
     username: data.username.trim(),
     email: data.email.trim(),
     phone: data.telefone.trim() || null,
     role: data.nivel,
-  });
+  };
+  // Só envia a senha quando o gestor preencheu o campo (vazio = manter).
+  if (data.senha) payload.password = data.senha;
+
+  const atualizado = await api.patch(`/users/${id}`, payload);
   return mapear(atualizado);
 }
 

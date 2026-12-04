@@ -1,3 +1,5 @@
+import time
+
 NEW_USER = {
     "name": "Carla",
     "username": "carla",
@@ -42,3 +44,55 @@ def test_responses_never_expose_password_hash(client, auth):
     for headers in (auth("gestor"), auth("ana")):
         assert "password" not in client.get("/users", headers=headers).text
         assert "password" not in client.get("/auth/me", headers=headers).text
+
+
+def test_gestor_resets_another_user_password(client, auth):
+    g = auth("gestor")
+    criado = client.post("/users", json=NEW_USER, headers=g).json()
+    login_antigo = client.post(
+        "/auth/login", data={"username": "carla", "password": "senha12345"}
+    ).json()
+    token_antigo = {"Authorization": f"Bearer {login_antigo['access_token']}"}
+    # O iat do JWT tem precisão de segundos; garante que o reset seja depois dele.
+    time.sleep(1.1)
+
+    response = client.patch(
+        f"/users/{criado['id']}", json={"password": "senhaNova123"}, headers=g
+    )
+    assert response.status_code == 200, response.text
+
+    assert (
+        client.post(
+            "/auth/login", data={"username": "carla", "password": "senha12345"}
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/auth/login", data={"username": "carla", "password": "senhaNova123"}
+        ).status_code
+        == 200
+    )
+    assert client.get("/auth/me", headers=token_antigo).status_code == 401
+
+
+def test_empty_password_on_edit_keeps_current(client, auth):
+    g = auth("gestor")
+    criado = client.post("/users", json=NEW_USER, headers=g).json()
+    response = client.patch(f"/users/{criado['id']}", json={"password": ""}, headers=g)
+    assert response.status_code == 200
+    assert (
+        client.post(
+            "/auth/login", data={"username": "carla", "password": "senha12345"}
+        ).status_code
+        == 200
+    )
+
+
+def test_short_password_on_edit_is_422(client, auth):
+    g = auth("gestor")
+    criado = client.post("/users", json=NEW_USER, headers=g).json()
+    assert (
+        client.patch(f"/users/{criado['id']}", json={"password": "curta"}, headers=g).status_code
+        == 422
+    )

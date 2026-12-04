@@ -1,4 +1,5 @@
 from collections.abc import Collection
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -58,6 +59,7 @@ def deactivate_user(db: Session, actor: User, user_id: int) -> User:
 def update_user(db: Session, actor: User, user_id: int, data: UserUpdate) -> User:
     user = get_user(db, user_id)
     changes = data.changes()
+    nova_senha = changes.pop("password", None)
 
     removing_own_access = user.id == actor.id and (
         changes.get("is_active") is False or changes.get("role", Role.GESTOR) != Role.GESTOR
@@ -71,5 +73,9 @@ def update_user(db: Session, actor: User, user_id: int, data: UserUpdate) -> Use
     if changes.get("email"):
         changes["email"] = changes["email"].lower()
     apply_changes(user, changes)
+    if nova_senha:
+        user.password_hash = hash_password(nova_senha)
+        # Invalida tokens antigos deste usuário.
+        user.password_changed_at = datetime.now(UTC)
     commit_or_conflict(db, "Já existe um usuário com este e-mail ou nome de usuário")
     return user
