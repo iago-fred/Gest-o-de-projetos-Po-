@@ -83,3 +83,9 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 - **Check-list de documentos:** `docsConcluidos` = mapa `"<orgaoId>::<documento>": true`; o modal lista os documentos dos órgãos selecionados com checkbox e o card mostra "Docs x/y".
 - **Cancelamento:** botão `Ban` no card → confirmação → `canceladoEm`; sai do kanban e vai para a seção **Cancelados** (lista com Reabrir/Visualizar/Excluir). Reabrir limpa `canceladoEm` e `concluidoEm`.
 - Pedidos cancelados também são ignorados pelo `moverPedido`, por `concluirPedido` e pela Agenda.
+
+## Permissões por papel (04/12/2026)
+- Fonte: `src/utils/permissoes.js` — `podeGerenciar` (gestor), `podeCheckar` (gestor + colaborador), `podeVerPedido` (colaborador só vê projetos em que está em `responsavelIds`/`colaboradorIds`; gestor e sócio veem tudo).
+- **Projetos:** botão "Criar pedido", arrastar, avançar/concluir e cancelar só para gestor. Sócio e colaborador abrem o modal em modo leitura ("Detalhes do pedido", apenas "Fechar").
+- **Colaborador** pode marcar/desmarcar **documentos** e **etapas** direto no modal (persistência imediata via `alternarDocumentoConcluido`/`alternarEtapaConcluida`, sem botão Salvar). Sócio não pode.
+- **Agenda:** também filtra por `podeVerPedido` e mostra **início e término** de cada etapa (chips com prefixo `▸` = início; sem prefixo = prazo/término). O resumo conta eventos dos próximos 7 dias e prazos de etapa vencidos.
