@@ -162,7 +162,7 @@ export default function UsuariosPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!form.nome.trim() || !form.username.trim() || !form.nivel) return;
+    if (!form.nome.trim() || !form.username.trim() || !form.email.trim() || !form.nivel) return;
     if (!editingId && !form.senha.trim()) return;
 
     const payload = {
@@ -205,7 +205,7 @@ export default function UsuariosPage() {
         open={showForm}
         onClose={() => setShowConfirmCancel(true)}
         title={editingId ? "Editar Usuário" : "Novo Usuário"}
-        subtitle="Preencha os dados do usuário"
+        subtitle="E-mail é o login; senha é obrigatória no cadastro"
       >
         <Form onSubmit={handleSubmit}>
           <Input
@@ -237,7 +237,7 @@ export default function UsuariosPage() {
           />
 
           <Input
-            label="E-mail (opcional)"
+            label="E-mail *"
             icon={Mail}
             type="email"
             placeholder="usuario@poa.com"

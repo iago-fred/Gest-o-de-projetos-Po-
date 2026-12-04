@@ -1,56 +1,43 @@
-let mockUsuarios = [
-  {
-    id: "1",
-    nome: "Lucas Gestor",
-    username: "lucas.gestor",
-    email: "gestor@poa.com",
-    telefone: "(71) 99999-0001",
-    nivel: "gestor",
-  },
-  {
-    id: "2",
-    nome: "Alexandre Sócio",
-    username: "alexandre.socio",
-    email: "socio@poa.com",
-    telefone: "",
-    nivel: "socio",
-  },
-  {
-    id: "3",
-    nome: "Gabriela Colaboradora",
-    username: "gabriela.colab",
-    email: "colaborador@poa.com",
-    telefone: "",
-    nivel: "colaborador",
-  },
-];
+import { api } from "./api";
 
-// Substitua o conteúdo destas funções por chamadas HTTP (fetch/axios) quando conectar ao backend.
+function mapear(usuario) {
+  return {
+    id: String(usuario.id),
+    nome: usuario.name,
+    username: usuario.username || "",
+    email: usuario.email,
+    telefone: usuario.phone || "",
+    nivel: usuario.role,
+  };
+}
+
 export async function listUsuarios() {
-  return [...mockUsuarios];
+  return (await api.get("/users")).map(mapear);
 }
 
 export async function createUsuario(data) {
-  const novo = { ...data, id: String(Date.now()) };
-  delete novo.senha;
-  mockUsuarios = [...mockUsuarios, novo];
-  return novo;
+  const criado = await api.post("/users", {
+    name: data.nome.trim(),
+    username: data.username.trim(),
+    email: data.email.trim(),
+    phone: data.telefone.trim() || null,
+    role: data.nivel,
+    password: data.senha,
+  });
+  return mapear(criado);
 }
 
 export async function updateUsuario(id, data) {
-  const dados = { ...data };
-  delete dados.senha;
-  let atualizado = null;
-  mockUsuarios = mockUsuarios.map((item) => {
-    if (item.id === id) {
-      atualizado = { ...item, ...dados };
-      return atualizado;
-    }
-    return item;
+  const atualizado = await api.patch(`/users/${id}`, {
+    name: data.nome.trim(),
+    username: data.username.trim(),
+    email: data.email.trim(),
+    phone: data.telefone.trim() || null,
+    role: data.nivel,
   });
-  return atualizado;
+  return mapear(atualizado);
 }
 
 export async function deleteUsuario(id) {
-  mockUsuarios = mockUsuarios.filter((item) => item.id !== id);
+  return mapear(await api.delete(`/users/${id}`));
 }

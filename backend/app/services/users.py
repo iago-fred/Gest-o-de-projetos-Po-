@@ -68,6 +68,8 @@ def update_user(db: Session, actor: User, user_id: int, data: UserUpdate) -> Use
 
     if changes.get("username"):
         changes["username"] = changes["username"].lower()
+    if changes.get("email"):
+        changes["email"] = changes["email"].lower()
     apply_changes(user, changes)
     commit_or_conflict(db, "Já existe um usuário com este e-mail ou nome de usuário")
     return user

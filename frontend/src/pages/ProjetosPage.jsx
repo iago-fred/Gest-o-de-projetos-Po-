@@ -868,11 +868,15 @@ export default function ProjetosPage() {
       return;
     }
 
+    const tarefaSemTitulo = form.tarefas.find((tarefa) => !tarefa.titulo.trim());
+    if (tarefaSemTitulo) {
+      setErro("Toda tarefa precisa de uma descrição.");
+      return;
+    }
+
     const tarefaSemPrazo = form.tarefas.find((tarefa) => !tarefa.prazo);
     if (tarefaSemPrazo) {
-      setErro(
-        `Toda tarefa precisa de uma data limite. Preencha o prazo de "${tarefaSemPrazo.titulo || "tarefa sem título"}".`
-      );
+      setErro(`Toda tarefa precisa de uma data limite. Preencha o prazo de "${tarefaSemPrazo.titulo}".`);
       return;
     }
 

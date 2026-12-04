@@ -28,6 +28,7 @@ class UserUpdate(PatchModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=120)
     username: str | None = Field(default=None, min_length=1, max_length=60)
+    email: EmailStr | None = None
     phone: str | None = Field(default=None, max_length=40)
     role: Role | None = None
     is_active: bool | None = None

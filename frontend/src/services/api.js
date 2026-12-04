@@ -13,15 +13,26 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = "GET", token, body, headers } = {}) {
+function tokenSalvo() {
+  try {
+    return JSON.parse(localStorage.getItem("poa_auth") || "null")?.token || null;
+  } catch {
+    return null;
+  }
+}
+
+async function request(path, { method = "GET", json, body, token, headers, auth = true } = {}) {
+  const bearer = token || (auth ? tokenSalvo() : null);
+  const payload = json !== undefined ? JSON.stringify(json) : body;
+
   const response = await fetch(`${BASE_URL}${path}`, {
     method,
     headers: {
-      ...(body ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(json !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
       ...headers,
     },
-    body,
+    body: payload,
   });
 
   if (!response.ok) {
@@ -40,12 +51,20 @@ async function request(path, { method = "GET", token, body, headers } = {}) {
   return response.json();
 }
 
+export const api = {
+  get: (path) => request(path),
+  post: (path, json) => request(path, { method: "POST", json }),
+  patch: (path, json) => request(path, { method: "PATCH", json }),
+  delete: (path) => request(path, { method: "DELETE" }),
+};
+
 export function login(email, password) {
   const form = new URLSearchParams({ username: email, password });
   return request("/auth/login", {
     method: "POST",
     body: form,
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    auth: false,
   });
 }
 

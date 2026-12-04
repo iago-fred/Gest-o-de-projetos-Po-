@@ -1,43 +1,33 @@
-let mockOrgaos = [
-  {
-    id: "1",
-    nome: "IPHAN",
-    documentos: ["RRT/ART", "Projeto Arquitetônico", "Memorial Descritivo"],
-  },
-  {
-    id: "2",
-    nome: "Pref. Salvador",
-    documentos: ["Alvará de Construção", "Planta de Situação", "IPTU"],
-  },
-];
+import { api } from "./api";
 
-// Substitua o conteúdo destas funções por chamadas HTTP (fetch/axios) quando conectar ao backend.
+function mapear(orgao) {
+  return {
+    id: String(orgao.id),
+    nome: orgao.name,
+    documentos: [...(orgao.documents || [])],
+  };
+}
+
 export async function listOrgaos() {
-  return [...mockOrgaos];
+  return (await api.get("/approval-bodies")).map(mapear);
 }
 
 export async function createOrgao(data) {
-  const novo = {
-    id: String(Date.now()),
-    nome: data.nome,
-    documentos: [...data.documentos],
-  };
-  mockOrgaos = [...mockOrgaos, novo];
-  return novo;
+  const criado = await api.post("/approval-bodies", {
+    name: data.nome.trim(),
+    documents: data.documentos,
+  });
+  return mapear(criado);
 }
 
 export async function updateOrgao(id, data) {
-  let atualizado = null;
-  mockOrgaos = mockOrgaos.map((item) => {
-    if (item.id === id) {
-      atualizado = { ...item, nome: data.nome, documentos: [...data.documentos] };
-      return atualizado;
-    }
-    return item;
+  const atualizado = await api.patch(`/approval-bodies/${id}`, {
+    name: data.nome.trim(),
+    documents: data.documentos,
   });
-  return atualizado;
+  return mapear(atualizado);
 }
 
 export async function deleteOrgao(id) {
-  mockOrgaos = mockOrgaos.filter((item) => item.id !== id);
+  await api.delete(`/approval-bodies/${id}`);
 }
