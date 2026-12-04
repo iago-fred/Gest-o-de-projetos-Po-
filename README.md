@@ -58,6 +58,15 @@ usa `VITE_BASE=/poa/`. Para servir em um domínio próprio, use `VITE_BASE=/` e 
 
 Atualizações: `./deploy.sh` (git pull + rebuild + up).
 
+### Frontend na Vercel
+
+Se o frontend for publicado na Vercel (root directory `frontend`), configure **apenas**:
+
+- `VITE_API_URL` = `https://il.api.br/poa/api`
+
+Não defina `VITE_BASE` (na raiz da Vercel o padrão `/` está correto). A API aceita CORS de
+`https://gestao-projetos-poa.vercel.app` e dos previews do projeto.
+
 Primeiro gestor (o login usa **username**, não e-mail):
 
 ```bash

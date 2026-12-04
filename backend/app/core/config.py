@@ -16,6 +16,10 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "https://gestao-projetos-poa.vercel.app",
     ]
+    # Preview deployments do Vercel (URLs por hash).
+    cors_origin_regex: str | None = (
+        r"https://gestao-projetos-[a-z0-9-]+-iago-fredericks-projects\.vercel\.app"
+    )
 
 
 settings = Settings()
