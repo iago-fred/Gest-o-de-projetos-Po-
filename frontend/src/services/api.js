@@ -58,8 +58,8 @@ export const api = {
   delete: (path) => request(path, { method: "DELETE" }),
 };
 
-export function login(email, password) {
-  const form = new URLSearchParams({ username: email, password });
+export function login(usuario, password) {
+  const form = new URLSearchParams({ username: usuario, password });
   return request("/auth/login", {
     method: "POST",
     body: form,

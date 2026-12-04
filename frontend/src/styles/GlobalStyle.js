@@ -49,6 +49,8 @@ const GlobalStyle = createGlobalStyle`
   body,
   #root {
     height: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--bg-app);
     color: var(--text-primary);
@@ -64,6 +66,10 @@ const GlobalStyle = createGlobalStyle`
 
   input {
     font-family: inherit;
+  }
+
+  img {
+    max-width: 100%;
   }
 `;
 

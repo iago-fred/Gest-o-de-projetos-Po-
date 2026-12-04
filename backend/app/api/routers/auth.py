@@ -13,7 +13,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/login", response_model=Token)
 def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DB):
-    """`username` = e-mail. Usa form-data para funcionar com o botão Authorize do Swagger."""
+    """`username` = nome de usuário (não o e-mail). Form-data para o botão Authorize do Swagger."""
     user = auth_service.authenticate(db, form.username, form.password)
     return auth_service.build_token(user)
 

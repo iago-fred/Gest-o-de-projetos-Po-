@@ -13,7 +13,7 @@ make install
 cp .env.example .env                                  # defina SECRET_KEY
 make db                                               # PostgreSQL local (Docker)
 make migrate                                          # cria as tabelas
-python -m app.cli.create_admin "Seu Nome" voce@poa.com  # primeiro gestor
+python -m app.cli.create_admin "Seu Nome" seu.usuario voce@poa.com  # primeiro gestor (login por username)
 make run
 ```
 

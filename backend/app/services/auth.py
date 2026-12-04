@@ -13,7 +13,7 @@ from app.core.security import (
 from app.models import User
 from app.schemas.auth import Token
 
-# Hash "de mentira": gasta o mesmo tempo quando o e-mail não existe (evita enumerar usuários).
+# Hash "de mentira": gasta o mesmo tempo quando o usuário não existe (evita enumerar contas).
 _DUMMY_HASH = hash_password("senha-qualquer-para-igualar-tempo")
 
 
@@ -22,11 +22,11 @@ def build_token(user: User) -> Token:
     return Token(access_token=access_token, expires_at=expires_at)
 
 
-def authenticate(db: Session, email: str, password: str) -> User:
-    user = db.scalar(select(User).where(User.email == email.strip().lower()))
+def authenticate(db: Session, username: str, password: str) -> User:
+    user = db.scalar(select(User).where(User.username == username.strip().lower()))
     password_ok = verify_password(password, user.password_hash if user else _DUMMY_HASH)
     if user is None or not password_ok or not user.is_active:
-        raise AuthenticationError("E-mail ou senha incorretos")
+        raise AuthenticationError("Usuário ou senha incorretos")
     return user
 
 

@@ -30,6 +30,11 @@ const Backdrop = styled.div`
   padding: 20px;
   z-index: ${({ $zIndex }) => $zIndex || 50};
   animation: ${fadeIn} 0.18s ease-out;
+
+  @media (max-width: 640px) {
+    padding: 10px;
+    align-items: stretch;
+  }
 `;
 
 const Dialog = styled.div`
@@ -46,6 +51,12 @@ const Dialog = styled.div`
   flex-direction: column;
   gap: 18px;
   animation: ${scaleIn} 0.2s ease-out;
+
+  @media (max-width: 640px) {
+    max-height: calc(100vh - 20px);
+    padding: 18px 16px;
+    gap: 14px;
+  }
 `;
 
 const Header = styled.div`

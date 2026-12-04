@@ -92,6 +92,11 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 - **Documentos:** o checkbox fica disponível na página de detalhe para gestor (qualquer projeto) e colaborador **membro** (persistência imediata via `alternarDocumentoConcluido`); sócio é somente leitura. As **etapas** são somente leitura na página — o gestor altera pelo modal.
 - **Agenda:** mostra **início e término** de cada etapa (chips com prefixo `▸` = início; sem prefixo = prazo/término) e o resumo dos próximos 7 dias + prazos vencidos.
 
+## Responsividade (04/12/2026)
+- Até 768px a navegação vira uma **barra inferior fixa** (`NavSection`), com ícones + rótulos curtos e botão Sair; logo e linhas interativas somem. `DashboardContainer` ganha padding inferior para não cobrir conteúdo.
+- Modais ocupam a tela com rolagem interna; grids de cards viram 1 coluna abaixo de 480px; calendário rola dentro do card; timeline de etapas e tarefas quebram linha.
+- `html/body/#root` com `overflow-x: hidden` e imagens `max-width: 100%`.
+
 ## Dados 100% na API (04/12/2026)
 - Todos os services (`usuarios`, `contatos`, `orgaos`, `projetos`) chamam `src/services/api.js`; não há seed nem localStorage de dados.
 - `projetosService` mapeia o contrato do backend para o formato do kanban: `name→nome`, `client_id→clienteId`, `responsaveis/colaboradores→responsavelIds/colaboradorIds`, `approval_body_ids→orgaoIds`, `stage→etapaAtual` (snake_case ↔ hyphen), `tasks→tarefas`, `stages→etapas`, `checklist→docsConcluidos` e `completed_at/canceled_at→concluidoEm/canceladoEm`.
@@ -101,7 +106,7 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 ## Login real na API (04/12/2026)
 - `src/services/api.js` centraliza o HTTP: base `VITE_API_URL` ou `${BASE_URL}api` (em produção `/poa/api`). Em dev, `frontend/.env.development` aponta para `http://127.0.0.1:8090`.
 - `AuthContext` faz `POST /auth/login` (form-urlencoded) → `GET /auth/me`, guarda `{token, user}` em `localStorage` (`poa_auth`), normaliza `id` para string e adiciona `roleLabel`. Token inválido (401) desloga.
-- A tela de login **não tem mais usuários de teste**: só e-mail/senha reais.
+- A tela de login **não tem mais usuários de teste**: autentica por **username** + senha (não por e-mail).
 - Painel esquerdo do login replica a aside: mesmo gradiente (`--bg-nav` → `#233451`), logo branca, e as linhas interativas do componente compartilhado `components/layout/InteractiveLines.jsx` (também usado na `NavSection`).
 
 ## Página de detalhe do projeto (04/12/2026)

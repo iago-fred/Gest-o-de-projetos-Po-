@@ -23,9 +23,9 @@ security._hasher = PasswordHash((Argon2Hasher(time_cost=1, memory_cost=8, parall
 
 PASSWORD = "senha12345"
 USERS = {
-    "gestor": ("Gestora", "gestor@poa.com", Role.GESTOR),
-    "ana": ("Ana", "ana@poa.com", Role.COLABORADOR),
-    "bruno": ("Bruno", "bruno@poa.com", Role.COLABORADOR),
+    "gestor": ("Gestora", "gestora", "gestor@poa.com", Role.GESTOR),
+    "ana": ("Ana", "ana", "ana@poa.com", Role.COLABORADOR),
+    "bruno": ("Bruno", "bruno", "bruno@poa.com", Role.COLABORADOR),
 }
 
 
@@ -43,8 +43,14 @@ def session_factory():
 def client(session_factory):
     with session_factory() as db:
         db.add_all(
-            User(name=name, email=email, password_hash=security.hash_password(PASSWORD), role=role)
-            for name, email, role in USERS.values()
+            User(
+                name=name,
+                username=username,
+                email=email,
+                password_hash=security.hash_password(PASSWORD),
+                role=role,
+            )
+            for name, username, email, role in USERS.values()
         )
         db.commit()
 
@@ -62,8 +68,8 @@ def auth(client):
     """auth("ana") -> headers com o token de login da Ana."""
 
     def _auth(who: str) -> dict[str, str]:
-        email = USERS[who][1]
-        response = client.post("/auth/login", data={"username": email, "password": PASSWORD})
+        username = USERS[who][1]
+        response = client.post("/auth/login", data={"username": username, "password": PASSWORD})
         assert response.status_code == 200, response.text
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 

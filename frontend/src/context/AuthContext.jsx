@@ -57,9 +57,9 @@ export function AuthProvider({ children }) {
     };
   }, [sessao?.token]);
 
-  async function login(email, password) {
+  async function login(usuario, password) {
     try {
-      const dados = await loginRequest(email.trim(), password);
+      const dados = await loginRequest(usuario.trim(), password);
       const usuario = normalizarUsuario(await meRequest(dados.access_token));
       const nova = { token: dados.access_token, user: usuario };
       setSessao(nova);
@@ -70,7 +70,7 @@ export function AuthProvider({ children }) {
         ok: false,
         error:
           erro?.status === 401
-            ? "E-mail ou senha inválidos."
+            ? "Usuário ou senha inválidos."
             : erro?.message || "Não foi possível entrar. Tente novamente.",
       };
     }

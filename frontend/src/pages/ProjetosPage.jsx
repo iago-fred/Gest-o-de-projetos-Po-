@@ -59,6 +59,8 @@ const PageStack = styled.div`
 const BoardScroll = styled.div`
   overflow-x: auto;
   padding-bottom: 6px;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
 `;
 
 const Board = styled.div`

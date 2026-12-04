@@ -6,8 +6,8 @@ import {
   FolderKanban,
   Lock,
   LogIn,
-  Mail,
   Users,
+  UserRound,
 } from "lucide-react";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
@@ -156,7 +156,7 @@ const FEATURES = [
 export default function LoginPage() {
   const { login } = useAuth();
   const panelRef = useRef(null);
-  const [email, setEmail] = useState("");
+  const [usuario, setUsuario] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [entrando, setEntrando] = useState(false);
@@ -165,7 +165,7 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
     setEntrando(true);
-    const resultado = await login(email, password);
+    const resultado = await login(usuario, password);
     if (!resultado.ok) {
       setError(resultado.error);
     }
@@ -204,18 +204,20 @@ export default function LoginPage() {
           onSubmit={handleSubmit}
           padding="32px"
           title="Entrar"
-          subtitle="Acesse com seu e-mail e senha"
+          subtitle="Acesse com seu usuário e senha"
         >
           {error && <ErrorText role="alert">{error}</ErrorText>}
 
           <Input
-            label="E-mail"
-            icon={Mail}
-            type="email"
-            placeholder="seu@email.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            label="Usuário"
+            icon={UserRound}
+            type="text"
+            placeholder="seu.usuario"
+            value={usuario}
+            onChange={(e) => setUsuario(e.target.value)}
             autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             required
           />
 

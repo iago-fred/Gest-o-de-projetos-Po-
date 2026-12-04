@@ -9,6 +9,11 @@ const StyledCard = styled.article`
   display: flex;
   flex-direction: column;
   gap: 16px;
+
+  @media (max-width: 480px) {
+    padding: ${({ $padding }) => $padding || "16px"};
+    gap: 14px;
+  }
 `;
 
 const CardHeader = styled.div`
@@ -16,6 +21,7 @@ const CardHeader = styled.div`
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 `;
 
 const CardTitle = styled.h2`

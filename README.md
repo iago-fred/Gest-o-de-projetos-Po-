@@ -58,8 +58,8 @@ usa `VITE_BASE=/poa/`. Para servir em um domínio próprio, use `VITE_BASE=/` e 
 
 Atualizações: `./deploy.sh` (git pull + rebuild + up).
 
-Primeiro gestor:
+Primeiro gestor (o login usa **username**, não e-mail):
 
 ```bash
-docker compose exec -T api python -m app.cli.create_admin "Nome" email@exemplo.com
+docker compose exec -T api python -m app.cli.create_admin "Nome" usuario email@exemplo.com
 ```

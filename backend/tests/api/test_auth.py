@@ -6,8 +6,8 @@ from app.core.config import settings
 from tests.conftest import PASSWORD
 
 
-def _login(client, email="ana@poa.com", password=PASSWORD):
-    return client.post("/auth/login", data={"username": email, "password": password})
+def _login(client, username="ana", password=PASSWORD):
+    return client.post("/auth/login", data={"username": username, "password": password})
 
 
 def test_token_is_valid_for_30_days(client):
@@ -18,13 +18,13 @@ def test_token_is_valid_for_30_days(client):
     assert claims["exp"] - claims["iat"] == 30 * 24 * 3600
 
 
-def test_login_is_case_insensitive_on_email(client):
-    assert _login(client, "ANA@poa.com").status_code == 200
+def test_login_is_case_insensitive_on_username(client):
+    assert _login(client, "ANA").status_code == 200
 
 
-def test_wrong_password_and_unknown_email_look_the_same(client):
+def test_wrong_password_and_unknown_user_look_the_same(client):
     wrong = _login(client, password="errada")
-    unknown = _login(client, email="ninguem@poa.com")
+    unknown = _login(client, username="ninguem")
     assert wrong.status_code == unknown.status_code == 401
     assert wrong.json() == unknown.json()
 

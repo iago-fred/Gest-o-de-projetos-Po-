@@ -31,12 +31,23 @@ const MesAtual = styled.span`
   text-transform: capitalize;
   min-width: 220px;
   text-align: center;
+
+  @media (max-width: 640px) {
+    min-width: 0;
+    flex: 1;
+    font-size: 0.95rem;
+  }
 `;
 
 const NavGroup = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
+
+  @media (max-width: 640px) {
+    flex: 1;
+    min-width: 0;
+  }
 `;
 
 const Resumo = styled.div`
@@ -90,10 +101,19 @@ const Layout = styled.div`
   }
 `;
 
+const CalendarioScroll = styled.div`
+  overflow-x: auto;
+  padding-bottom: 4px;
+`;
+
 const Grid = styled.div`
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
+
+  @media (max-width: 640px) {
+    min-width: 560px;
+  }
 `;
 
 const DiaSemana = styled.div`
@@ -448,7 +468,8 @@ export default function AgendaPage() {
         }
       >
         <Layout>
-          <Grid>
+          <CalendarioScroll>
+            <Grid>
             {DIAS_SEMANA.map((dia) => (
               <DiaSemana key={dia}>{dia}</DiaSemana>
             ))}
@@ -485,7 +506,8 @@ export default function AgendaPage() {
                 </Celula>
               );
             })}
-          </Grid>
+            </Grid>
+          </CalendarioScroll>
 
           <Painel>
             <div>

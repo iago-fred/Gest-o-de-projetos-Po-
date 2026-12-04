@@ -1,4 +1,9 @@
-NEW_USER = {"name": "Carla", "email": "Carla@Poa.com", "password": "senha12345"}
+NEW_USER = {
+    "name": "Carla",
+    "username": "carla",
+    "email": "Carla@Poa.com",
+    "password": "senha12345",
+}
 
 
 def test_gestor_creates_user_with_normalized_email_and_default_role(client, auth):
@@ -10,7 +15,7 @@ def test_gestor_creates_user_with_normalized_email_and_default_role(client, auth
 
 def test_new_user_can_log_in(client, auth):
     client.post("/users", json=NEW_USER, headers=auth("gestor"))
-    login = client.post("/auth/login", data={"username": "carla@poa.com", "password": "senha12345"})
+    login = client.post("/auth/login", data={"username": "carla", "password": "senha12345"})
     assert login.status_code == 200
 
 

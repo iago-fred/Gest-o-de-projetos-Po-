@@ -146,6 +146,11 @@ const EtapaRow = styled.li`
       $estado === "atual" ? "var(--azul)" : $estado === "concluida" ? "#bcdcc8" : "var(--border-color)"};
   background-color: ${({ $estado }) =>
     $estado === "atual" ? "#eef2f9" : $estado === "concluida" ? "#f0f8f3" : "transparent"};
+
+  @media (max-width: 520px) {
+    grid-template-columns: 22px minmax(0, 1fr);
+    row-gap: 6px;
+  }
 `;
 
 const EtapaNome = styled.div`
@@ -173,6 +178,12 @@ const Datas = styled.span`
   color: ${({ $atrasada }) => ($atrasada ? "var(--danger)" : "var(--text-secondary)")};
   text-align: right;
   white-space: nowrap;
+
+  @media (max-width: 520px) {
+    grid-column: 2;
+    text-align: left;
+    white-space: normal;
+  }
 `;
 
 const PessoaLista = styled.ul`
@@ -231,6 +242,7 @@ const Tarefa = styled.li`
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
   padding: 10px 2px;
   border-bottom: 1px solid var(--border-color);
 
@@ -256,7 +268,8 @@ const Check = styled.button`
 `;
 
 const TarefaTexto = styled.span`
-  flex: 1;
+  flex: 1 1 140px;
+  min-width: 0;
   font-size: 0.87rem;
   color: ${({ $marcada }) => ($marcada ? "var(--text-secondary)" : "var(--text-primary)")};
   text-decoration: ${({ $marcada }) => ($marcada ? "line-through" : "none")};
