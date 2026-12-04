@@ -4,7 +4,8 @@ import { Lock, LogIn, Mail } from "lucide-react";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import Input from "../components/ui/Input";
-import { TEST_USERS, useAuth } from "../context/AuthContext";
+import { TEST_USERS } from "../context/testUsers";
+import { useAuth } from "../context/AuthContext";
 
 const PageWrapper = styled.div`
   min-height: 100vh;

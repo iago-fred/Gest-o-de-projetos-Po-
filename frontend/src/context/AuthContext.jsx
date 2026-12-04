@@ -1,31 +1,6 @@
 import { createContext, useContext, useState } from "react";
+import { TEST_USERS } from "./testUsers";
 
-export const TEST_USERS = [
-  {
-    id: "1",
-    name: "Lucas Gestor",
-    email: "gestor@poa.com",
-    password: "123456",
-    role: "gestor",
-    roleLabel: "Gestor",
-  },
-  {
-    id: "2",
-    name: "Alexandre Sócio",
-    email: "socio@poa.com",
-    password: "123456",
-    role: "socio",
-    roleLabel: "Sócio",
-  },
-  {
-    id: "3",
-    name: "Gabriela Colaboradora",
-    email: "colaborador@poa.com",
-    password: "123456",
-    role: "colaborador",
-    roleLabel: "Colaborador",
-  },
-];
 
 const STORAGE_KEY = "poa_auth_user";
 
@@ -48,7 +23,8 @@ export function AuthProvider({ children }) {
     if (!found) {
       return { ok: false, error: "E-mail ou senha inválidos." };
     }
-    const { password: _, ...safeUser } = found;
+    const { id: userId, name, email: userEmail, role, roleLabel } = found;
+    const safeUser = { id: userId, name, email: userEmail, role, roleLabel };
     setUser(safeUser);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(safeUser));
     return { ok: true };
@@ -66,6 +42,7 @@ export function AuthProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");

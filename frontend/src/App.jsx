@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage';
 import LoginPage from './pages/LoginPage';
 import OrgaosPage from './pages/OrgaosPage';
 import ProjetosPage from './pages/ProjetosPage';
+import ProjetoDetalhePage from './pages/ProjetoDetalhePage';
 import UsuariosPage from './pages/UsuariosPage';
 
 function App() {
@@ -22,6 +23,7 @@ function App() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/projetos" element={<ProjetosPage />} />
+        <Route path="/projetos/:id" element={<ProjetoDetalhePage />} />
         <Route path="/agenda" element={<AgendaPage />} />
         <Route path="/usuarios" element={<UsuariosPage />} />
         <Route path="/orgaos" element={<OrgaosPage />} />

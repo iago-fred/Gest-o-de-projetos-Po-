@@ -85,12 +85,19 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 - Pedidos cancelados também são ignorados pelo `moverPedido`, por `concluirPedido` e pela Agenda.
 
 ## Permissões por papel (04/12/2026)
-- Fonte: `src/utils/permissoes.js` — `podeGerenciar` (gestor), `podeCheckar` (gestor + colaborador), `podeVerPedido` (colaborador só vê projetos em que está em `responsavelIds`/`colaboradorIds`; gestor e sócio veem tudo).
-- **Projetos:** botão "Criar pedido", arrastar, avançar/concluir e cancelar só para gestor. Sócio e colaborador abrem o modal em modo leitura ("Detalhes do pedido", apenas "Fechar").
-- **Colaborador** pode marcar/desmarcar **documentos** e **etapas** direto no modal (persistência imediata via `alternarDocumentoConcluido`/`alternarEtapaConcluida`, sem botão Salvar). Sócio não pode.
-- **Agenda:** também filtra por `podeVerPedido` e mostra **início e término** de cada etapa (chips com prefixo `▸` = início; sem prefixo = prazo/término). O resumo conta eventos dos próximos 7 dias e prazos de etapa vencidos.
+- Fonte: `src/utils/permissoes.js` — `podeGerenciar` (gestor) e `podeEscreverNoPedido` (gestor em qualquer projeto; colaborador só onde está em `responsavelIds`/`colaboradorIds`; sócio nunca).
+- **Leitura:** gestor, sócio e colaborador veem **todos** os projetos do escritório (kanban e agenda sem filtro).
+- **Projetos:** criar, arrastar, avançar/concluir, cancelar e editar só para gestor. Sócio e colaborador só visualizam.
+- **Tarefas:** checkbox liberado para gestor e para colaborador **membro do projeto** (persistência imediata via `toggleTarefaPedido`); criar/remover tarefa é só do gestor. Sócio é somente leitura.
+- **Documentos e etapas:** na página de detalhe são somente leitura; só o gestor altera, pelo modal de edição.
+- **Agenda:** mostra **início e término** de cada etapa (chips com prefixo `▸` = início; sem prefixo = prazo/término) e o resumo dos próximos 7 dias + prazos vencidos.
+
+## Página de detalhe do projeto (04/12/2026)
+- Rota `/projetos/:id` (`src/pages/ProjetoDetalhePage.jsx`). Clicar no card/nome ou no olho do kanban (e das listas de concluídos/cancelados) abre a página.
+- Layout em duas colunas: progresso das 7 etapas (datas, etapa atual, concluída/vencida), tarefas, documentos dos órgãos; ao lado, equipe, órgãos e aviso de atraso.
+- **Somente leitura para todos**, exceto o checkbox das tarefas (gestor em qualquer projeto; colaborador membro). Gestor vê o botão **Editar projeto**, que volta para `/projetos?editar=<id>` e abre o modal de edição existente.
 
 ## Ajustes de leitura (04/12/2026 — 2ª rodada)
-- **Nomes na equipe:** não-gestor vê apenas os chips dos responsáveis/colaboradores **já selecionados** (os demais nomes ficam ocultos) — só o gestor vê a lista completa para selecionar.
-- **Tarefas:** checkbox liberado para gestor e colaborador (colaborador salva na hora via `toggleTarefaPedido`); a **data da tarefa** continua bloqueada para não-gestor; **remover tarefa** e **adicionar tarefa** só para gestor.
-- **Prazos por etapa:** a seção editável só aparece para o gestor (as datas continuam visíveis na timeline).
+- **Nomes na equipe:** a página de detalhe mostra os responsáveis/colaboradores completos para todos (é leitura). No modal, só o gestor seleciona.
+- **Tarefas:** ver "Permissões por papel" (checkbox para gestor e colaborador membro; criar/remover só gestor).
+- **Prazos por etapa:** as datas são visíveis para todos na timeline; a edição fica no modal do gestor.

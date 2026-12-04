@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import {
   AlertTriangle,
@@ -47,7 +48,7 @@ import {
   somarDias,
 } from "../utils/datas";
 import { ICONE } from "../styles/designTokens";
-import { podeCheckar, podeGerenciar, podeVerPedido } from "../utils/permissoes";
+import { podeGerenciar } from "../utils/permissoes";
 
 const PageStack = styled.div`
   display: flex;
@@ -688,8 +689,9 @@ function formDoPedido(pedido) {
 
 export default function ProjetosPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const gerenciar = podeGerenciar(user);
-  const checkar = podeCheckar(user);
   const [pedidos, setPedidos] = useState([]);
   const [contatos, setContatos] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
@@ -706,12 +708,36 @@ export default function ProjetosPage() {
   const [arrastandoId, setArrastandoId] = useState(null);
   const arrastandoRef = useRef(null);
 
+  // A página de detalhes manda `?editar=<id>` quando o gestor clica em "Editar projeto".
+  const editarPendenteRef = useRef(searchParams.get("editar"));
+
   useEffect(() => {
-    listPedidos().then(setPedidos);
-    listContatos().then(setContatos);
-    listUsuarios().then(setUsuarios);
-    listOrgaos().then(setOrgaos);
-  }, []);
+    let ativo = true;
+    Promise.all([listPedidos(), listContatos(), listUsuarios(), listOrgaos()]).then(
+      ([listaPedidos, listaContatos, listaUsuarios, listaOrgaos]) => {
+        if (!ativo) return;
+        setPedidos(listaPedidos);
+        setContatos(listaContatos);
+        setUsuarios(listaUsuarios);
+        setOrgaos(listaOrgaos);
+
+        const alvo = editarPendenteRef.current;
+        if (!alvo) return;
+        editarPendenteRef.current = null;
+        const pedido = listaPedidos.find((item) => item.id === alvo);
+        if (pedido && gerenciar) {
+          setEditingId(pedido.id);
+          setForm(formDoPedido(pedido));
+          setErro("");
+          setShowForm(true);
+        }
+        setSearchParams({}, { replace: true });
+      }
+    );
+    return () => {
+      ativo = false;
+    };
+  }, [gerenciar, setSearchParams]);
 
   function nomeCliente(id) {
     const contato = contatos.find((item) => item.id === id);
@@ -725,11 +751,8 @@ export default function ProjetosPage() {
     setShowForm(true);
   }
 
-  function abrirEditar(pedido) {
-    setEditingId(pedido.id);
-    setForm(formDoPedido(pedido));
-    setErro("");
-    setShowForm(true);
+  function abrirDetalhe(pedido) {
+    navigate(`/projetos/${pedido.id}`);
   }
 
   function resetForm() {
@@ -762,7 +785,7 @@ export default function ProjetosPage() {
   }
 
   async function alternarTarefa(indice, valor) {
-    if (!checkar) return;
+    if (!gerenciar) return;
     const tarefa = form.tarefas[indice];
     if (gerenciar || !editingId || !tarefa || !tarefa.id) {
       alterarTarefa(indice, "concluida", valor);
@@ -778,7 +801,7 @@ export default function ProjetosPage() {
   }
 
   async function alternarDocumento(chave) {
-    if (!checkar) return;
+    if (!gerenciar) return;
     if (!editingId) {
       setForm((prev) => ({
         ...prev,
@@ -882,7 +905,7 @@ export default function ProjetosPage() {
   }
 
   async function alternarEtapa(etapaId) {
-    if (!editingId || !checkar) return;
+    if (!editingId || !gerenciar) return;
     const atualizado = await alternarEtapaConcluida(editingId, etapaId);
     if (!atualizado) return;
     setPedidos((prev) => prev.map((item) => (item.id === atualizado.id ? atualizado : item)));
@@ -926,7 +949,8 @@ export default function ProjetosPage() {
     await aplicarMovimento(pedidoId, etapaId);
   }
 
-  const visiveis = pedidos.filter((pedido) => podeVerPedido(user, pedido));
+  // Todo mundo vê todos os projetos; a permissão de escrita é por projeto.
+  const visiveis = pedidos;
   const ativos = visiveis.filter((pedido) => !pedido.concluidoEm && !pedido.canceladoEm);
   const concluidos = visiveis.filter((pedido) => pedido.concluidoEm);
   const cancelados = visiveis.filter((pedido) => pedido.canceladoEm && !pedido.concluidoEm);
@@ -1059,7 +1083,7 @@ export default function ProjetosPage() {
                           type="checkbox"
                           checked={Boolean(prazoSalvo.concluidoEm)}
                           onChange={() => alternarEtapa(etapa.id)}
-                          disabled={!checkar || !pedidoEmEdicao}
+                          disabled={!gerenciar || !pedidoEmEdicao}
                           aria-label={`Concluir etapa ${etapa.nome}`}
                         />
                         concluída
@@ -1155,7 +1179,7 @@ export default function ProjetosPage() {
                           type="checkbox"
                           checked={Boolean(form.docsConcluidos[chave])}
                           onChange={() => alternarDocumento(chave)}
-                          disabled={!checkar}
+                          disabled={!gerenciar}
                         />
                         {documento}
                       </DocItem>
@@ -1179,7 +1203,7 @@ export default function ProjetosPage() {
                     checked={Boolean(tarefa.concluida)}
                     onChange={(e) => alternarTarefa(indice, e.target.checked)}
                     aria-label="Tarefa concluída"
-                    disabled={!checkar}
+                    disabled={!gerenciar}
                   />
                   <TarefaTexto
                     placeholder="Descrição da tarefa"
@@ -1370,7 +1394,7 @@ export default function ProjetosPage() {
                       }}
                       onDragEnd={finalizarArrasto}
                     >
-                      <CardTitle type="button" onClick={() => abrirEditar(pedido)}>
+                      <CardTitle type="button" onClick={() => abrirDetalhe(pedido)}>
                         {pedido.nome}
                       </CardTitle>
                       <CardCliente>{nomeCliente(pedido.clienteId)}</CardCliente>
@@ -1416,8 +1440,8 @@ export default function ProjetosPage() {
                         <FooterActions>
                           <IconButton
                             type="button"
-                            onClick={() => abrirEditar(pedido)}
-                            aria-label={`Visualizar ${pedido.nome}`}
+                            onClick={() => abrirDetalhe(pedido)}
+                            aria-label={`Abrir ${pedido.nome}`}
                             title="Visualizar"
                           >
                             <Eye size={ICONE.sm} />
@@ -1535,8 +1559,8 @@ export default function ProjetosPage() {
                     </Button>
                     <IconButton
                       type="button"
-                      onClick={() => abrirEditar(pedido)}
-                      aria-label={`Visualizar ${pedido.nome}`}
+                      onClick={() => abrirDetalhe(pedido)}
+                      aria-label={`Abrir ${pedido.nome}`}
                       title="Visualizar"
                     >
                       <Eye size={ICONE.sm} />
@@ -1595,8 +1619,8 @@ export default function ProjetosPage() {
                     </Button>
                     <IconButton
                       type="button"
-                      onClick={() => abrirEditar(pedido)}
-                      aria-label={`Visualizar ${pedido.nome}`}
+                      onClick={() => abrirDetalhe(pedido)}
+                      aria-label={`Abrir ${pedido.nome}`}
                       title="Visualizar"
                     >
                       <Eye size={ICONE.sm} />

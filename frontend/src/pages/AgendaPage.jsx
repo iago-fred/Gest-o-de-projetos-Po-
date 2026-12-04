@@ -10,12 +10,11 @@ import {
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import IconButton from "../components/ui/IconButton";
-import { useAuth } from "../context/AuthContext";
 import { ETAPAS, listPedidos } from "../services/projetosService";
 import { listContatos } from "../services/contatosService";
 import { formatarData, hojeISO, prazoVencido } from "../utils/datas";
 import { ICONE } from "../styles/designTokens";
-import { podeVerPedido } from "../utils/permissoes";
+
 
 const DIAS_SEMANA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
@@ -288,7 +287,6 @@ function tomDoEvento(evento, hoje) {
 }
 
 export default function AgendaPage() {
-  const { user } = useAuth();
   const [pedidos, setPedidos] = useState([]);
   const [contatos, setContatos] = useState([]);
   const hoje = hojeISO();
@@ -306,7 +304,6 @@ export default function AgendaPage() {
     const lista = [];
     pedidos.forEach((pedido) => {
       if (pedido.concluidoEm || pedido.canceladoEm) return; // concluído/cancelado não tem prazo pendente
-      if (!podeVerPedido(user, pedido)) return; // colaborador só vê os projetos dele
       const cliente = contatos.find((contato) => contato.id === pedido.clienteId);
       ETAPAS.forEach((etapa) => {
         const prazo = pedido.etapas[etapa.id];
@@ -341,7 +338,7 @@ export default function AgendaPage() {
       });
     });
     return lista;
-  }, [pedidos, contatos, user]);
+  }, [pedidos, contatos]);
 
   const porDia = useMemo(() => {
     const mapa = new Map();

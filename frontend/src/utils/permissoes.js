@@ -1,14 +1,11 @@
 // Regras de acesso do app:
-// - gestor: cria, edita, move, conclui e cancela
+// - gestor: cria, edita, move, conclui e cancela qualquer projeto
 // - sócio: somente leitura
-// - colaborador: leitura + check de documentos e de etapas dos projetos em que está inserido
+// - colaborador: lê todos os projetos; só marca o checkbox de tarefas dos projetos
+//   em que está inserido (responsável ou colaborador)
 
 export function podeGerenciar(user) {
   return user?.role === "gestor";
-}
-
-export function podeCheckar(user) {
-  return user?.role === "gestor" || user?.role === "colaborador";
 }
 
 export function participaDoPedido(user, pedido) {
@@ -19,9 +16,11 @@ export function participaDoPedido(user, pedido) {
   );
 }
 
-// Colaborador só enxerga os projetos em que está inserido; gestor e sócio veem tudo.
-export function podeVerPedido(user, pedido) {
+// Leitura: gestor, sócio e colaborador veem todos os projetos do escritório.
+// A escrita (checkbox de tarefa) é limitada aos projetos em que o usuário participa.
+export function podeEscreverNoPedido(user, pedido) {
   if (!user) return false;
-  if (user.role !== "colaborador") return true;
+  if (user.role === "gestor") return true;
+  if (user.role !== "colaborador") return false;
   return participaDoPedido(user, pedido);
 }

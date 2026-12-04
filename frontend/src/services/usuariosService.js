@@ -31,21 +31,19 @@ export async function listUsuarios() {
 }
 
 export async function createUsuario(data) {
-  const { senha: _, ...rest } = data;
-  const novo = {
-    id: String(Date.now()),
-    ...rest,
-  };
+  const novo = { ...data, id: String(Date.now()) };
+  delete novo.senha;
   mockUsuarios = [...mockUsuarios, novo];
   return novo;
 }
 
 export async function updateUsuario(id, data) {
-  const { senha: _, ...rest } = data;
+  const dados = { ...data };
+  delete dados.senha;
   let atualizado = null;
   mockUsuarios = mockUsuarios.map((item) => {
     if (item.id === id) {
-      atualizado = { ...item, ...rest };
+      atualizado = { ...item, ...dados };
       return atualizado;
     }
     return item;
