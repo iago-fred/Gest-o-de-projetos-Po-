@@ -25,6 +25,9 @@ export default function InteractiveLines({
   useEffect(() => {
     const element = targetRef.current;
     if (!element) return undefined;
+    // No mobile a navegação vira barra inferior e o login esconde o painel:
+    // não vale gastar um RAF + setState por frame.
+    if (window.matchMedia("(max-width: 768px)").matches) return undefined;
 
     const target = { x: 0.5, y: 0.5, active: false };
     const current = { x: 0.5, y: 0.5, strength: 0 };
