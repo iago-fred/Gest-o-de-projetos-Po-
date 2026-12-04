@@ -60,8 +60,8 @@ export function AuthProvider({ children }) {
   async function login(usuario, password) {
     try {
       const dados = await loginRequest(usuario.trim(), password);
-      const usuario = normalizarUsuario(await meRequest(dados.access_token));
-      const nova = { token: dados.access_token, user: usuario };
+      const usuarioLogado = normalizarUsuario(await meRequest(dados.access_token));
+      const nova = { token: dados.access_token, user: usuarioLogado };
       setSessao(nova);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nova));
       return { ok: true };
