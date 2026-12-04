@@ -36,3 +36,27 @@ Detalhes: [`frontend/AGENTS.md`](frontend/AGENTS.md).
 
 > Estado atual: o frontend ainda persiste os dados em `localStorage`; a integração com a API
 > do `backend/` ainda não foi feita.
+
+## Deploy em containers (VPS)
+
+O `docker-compose.yml` da raiz sobe a stack completa: PostgreSQL, API e frontend.
+
+```bash
+cp .env.example .env        # preencha POSTGRES_PASSWORD, SECRET_KEY e CORS_ORIGINS
+docker compose up -d --build
+docker compose ps
+```
+
+- **db**: PostgreSQL 16, volume `poa_pgdata` (sem porta exposta no host)
+- **api**: FastAPI em `127.0.0.1:8090`, aplica `alembic upgrade head` ao iniciar
+- **web**: build do Vite servido por Nginx em `127.0.0.1:8091`
+
+O Caddy da VPS publica o app em `https://il.api.br/poa/` e a API em
+`https://il.api.br/poa/api/` (o build do front usa `VITE_BASE=/poa/`). Para servir em um
+domínio próprio, use `VITE_BASE=/` e ajuste o `Caddyfile`.
+
+Primeiro gestor:
+
+```bash
+docker compose exec -T api python -m app.cli.create_admin "Nome" email@exemplo.com
+```

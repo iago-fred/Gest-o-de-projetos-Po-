@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { ICONE, ICONE_STROKE } from "../../styles/designTokens";
-import logo from "../../../../imgs/logo.svg";
+import logo from "../../assets/logo.svg";
 
 const Section = styled.aside`
   width: var(--nav-width);
