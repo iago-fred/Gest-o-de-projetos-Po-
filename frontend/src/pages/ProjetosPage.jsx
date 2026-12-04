@@ -33,6 +33,7 @@ import {
   listPedidos,
   moverPedido,
   reabrirPedido,
+  toggleTarefaPedido,
   updatePedido,
 } from "../services/projetosService";
 import { listContatos } from "../services/contatosService";
@@ -760,6 +761,22 @@ export default function ProjetosPage() {
     }));
   }
 
+  async function alternarTarefa(indice, valor) {
+    if (!checkar) return;
+    const tarefa = form.tarefas[indice];
+    if (gerenciar || !editingId || !tarefa || !tarefa.id) {
+      alterarTarefa(indice, "concluida", valor);
+      return;
+    }
+    const atualizado = await toggleTarefaPedido(editingId, tarefa.id);
+    if (!atualizado) return;
+    setPedidos((prev) => prev.map((item) => (item.id === atualizado.id ? atualizado : item)));
+    setForm((prev) => ({
+      ...prev,
+      tarefas: atualizado.tarefas.map((tarefaAtual) => ({ ...tarefaAtual })),
+    }));
+  }
+
   async function alternarDocumento(chave) {
     if (!checkar) return;
     if (!editingId) {
@@ -934,6 +951,12 @@ export default function ProjetosPage() {
     id: usuario.id,
     label: usuario.nome,
   }));
+
+  // Só o gestor enxerga os nomes de quem NÃO está selecionado.
+  function opcoesVisiveis(opcoes, selecionados) {
+    if (gerenciar) return opcoes;
+    return opcoes.filter((opcao) => selecionados.includes(opcao.id));
+  }
   const opcoesContatos = contatos.map((contato) => ({
     id: contato.id,
     label: contato.nome,
@@ -1087,20 +1110,20 @@ export default function ProjetosPage() {
             <FieldBlock>
               <span>Responsáveis</span>
               <ChipPicker
-                options={opcoesUsuarios}
+                options={opcoesVisiveis(opcoesUsuarios, form.responsavelIds)}
                 value={form.responsavelIds}
                 onChange={(ids) => updateField("responsavelIds", ids)}
-                emptyLabel="Nenhum usuário cadastrado."
+                emptyLabel={gerenciar ? "Nenhum usuário cadastrado." : "Nenhum responsável selecionado."}
                 desabilitado={!gerenciar}
               />
             </FieldBlock>
             <FieldBlock>
               <span>Colaboradores</span>
               <ChipPicker
-                options={opcoesUsuarios}
+                options={opcoesVisiveis(opcoesUsuarios, form.colaboradorIds)}
                 value={form.colaboradorIds}
                 onChange={(ids) => updateField("colaboradorIds", ids)}
-                emptyLabel="Nenhum usuário cadastrado."
+                emptyLabel={gerenciar ? "Nenhum usuário cadastrado." : "Nenhum colaborador selecionado."}
                 desabilitado={!gerenciar}
               />
             </FieldBlock>
@@ -1154,9 +1177,9 @@ export default function ProjetosPage() {
                   <input
                     type="checkbox"
                     checked={Boolean(tarefa.concluida)}
-                    onChange={(e) => alterarTarefa(indice, "concluida", e.target.checked)}
+                    onChange={(e) => alternarTarefa(indice, e.target.checked)}
                     aria-label="Tarefa concluída"
-                    disabled={!gerenciar}
+                    disabled={!checkar}
                   />
                   <TarefaTexto
                     placeholder="Descrição da tarefa"
@@ -1192,32 +1215,34 @@ export default function ProjetosPage() {
             )}
           </Section>
 
-          <Section>
-            <legend>Prazos por etapa</legend>
-            <PrazosTable>
-              {ETAPAS.map((etapa) => (
-                <PrazoRow key={etapa.id}>
-                  <strong>{etapa.nome}</strong>
-                  <DateInput
-                    type="date"
-                    aria-label={`Início de ${etapa.nome}`}
-                    value={form.prazosEtapas[etapa.id]?.inicio || ""}
-                    onChange={(e) => updatePrazo(etapa.id, "inicio", e.target.value)}
-                    disabled={!gerenciar}
-                    required
-                  />
-                  <DateInput
-                    type="date"
-                    aria-label={`Término de ${etapa.nome}`}
-                    value={form.prazosEtapas[etapa.id]?.fim || ""}
-                    onChange={(e) => updatePrazo(etapa.id, "fim", e.target.value)}
-                    disabled={!gerenciar}
-                    required
-                  />
-                </PrazoRow>
-              ))}
-            </PrazosTable>
-          </Section>
+          {gerenciar && (
+            <Section>
+              <legend>Prazos por etapa</legend>
+              <PrazosTable>
+                {ETAPAS.map((etapa) => (
+                  <PrazoRow key={etapa.id}>
+                    <strong>{etapa.nome}</strong>
+                    <DateInput
+                      type="date"
+                      aria-label={`Início de ${etapa.nome}`}
+                      value={form.prazosEtapas[etapa.id]?.inicio || ""}
+                      onChange={(e) => updatePrazo(etapa.id, "inicio", e.target.value)}
+                      disabled={!gerenciar}
+                      required
+                    />
+                    <DateInput
+                      type="date"
+                      aria-label={`Término de ${etapa.nome}`}
+                      value={form.prazosEtapas[etapa.id]?.fim || ""}
+                      onChange={(e) => updatePrazo(etapa.id, "fim", e.target.value)}
+                      disabled={!gerenciar}
+                      required
+                    />
+                  </PrazoRow>
+                ))}
+              </PrazosTable>
+            </Section>
+          )}
 
           <FormActions>
             <Button
