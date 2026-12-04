@@ -5,7 +5,7 @@ from app.api.errors import register_exception_handlers
 from app.api.router import api_router
 from app.core.config import settings
 
-app = FastAPI(title="Poã Arquitetura — Gestão de Projetos")
+app = FastAPI(title="Poã Arquitetura — Gestão de Projetos", root_path=settings.root_path)
 
 app.add_middleware(
     CORSMiddleware,

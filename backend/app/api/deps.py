@@ -24,7 +24,7 @@ from app.models import Project, User
 from app.services import auth as auth_service
 from app.services import projects as project_service
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
 
 DB = Annotated[Session, Depends(get_db)]
 

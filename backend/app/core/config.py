@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     secret_key: str  # obrigatória: sem default de propósito
     jwt_algorithm: str = "HS256"
     access_token_expire_days: int = 30
+    # Prefixo público quando a API é servida atrás de um proxy em subpath.
+    root_path: str = ""
     cors_origins: list[str] = [
         "http://localhost:5173",
         "https://gestao-projetos-poa.vercel.app",
