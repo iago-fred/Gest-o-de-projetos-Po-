@@ -24,6 +24,7 @@ import IconButton from "../components/ui/IconButton";
 import Modal from "../components/ui/Modal";
 import {
   ETAPAS,
+  alternarDocumentoConcluido,
   alternarEtapaConcluida,
   cancelarPedido,
   concluirPedido,
@@ -759,14 +760,22 @@ export default function ProjetosPage() {
     }));
   }
 
-  function alternarDocumento(chave) {
-    setForm((prev) => ({
-      ...prev,
-      docsConcluidos: {
-        ...prev.docsConcluidos,
-        [chave]: !prev.docsConcluidos[chave],
-      },
-    }));
+  async function alternarDocumento(chave) {
+    if (!checkar) return;
+    if (!editingId) {
+      setForm((prev) => ({
+        ...prev,
+        docsConcluidos: {
+          ...prev.docsConcluidos,
+          [chave]: !prev.docsConcluidos[chave],
+        },
+      }));
+      return;
+    }
+    const atualizado = await alternarDocumentoConcluido(editingId, chave);
+    if (!atualizado) return;
+    setPedidos((prev) => prev.map((item) => (item.id === atualizado.id ? atualizado : item)));
+    setForm((prev) => ({ ...prev, docsConcluidos: { ...atualizado.docsConcluidos } }));
   }
 
   function alterarTarefa(indice, campo, valor) {
@@ -1194,6 +1203,7 @@ export default function ProjetosPage() {
                     aria-label={`Início de ${etapa.nome}`}
                     value={form.prazosEtapas[etapa.id]?.inicio || ""}
                     onChange={(e) => updatePrazo(etapa.id, "inicio", e.target.value)}
+                    disabled={!gerenciar}
                     required
                   />
                   <DateInput
@@ -1201,6 +1211,7 @@ export default function ProjetosPage() {
                     aria-label={`Término de ${etapa.nome}`}
                     value={form.prazosEtapas[etapa.id]?.fim || ""}
                     onChange={(e) => updatePrazo(etapa.id, "fim", e.target.value)}
+                    disabled={!gerenciar}
                     required
                   />
                 </PrazoRow>

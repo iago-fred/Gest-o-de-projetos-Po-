@@ -321,7 +321,7 @@ export async function cancelarPedido(id) {
 export async function alternarEtapaConcluida(id, etapaId) {
   let atualizado = null;
   pedidos = pedidos.map((pedido) => {
-    if (pedido.id !== id || pedido.canceladoEm) return pedido;
+    if (pedido.id !== id || pedido.canceladoEm || pedido.concluidoEm) return pedido;
     const base = copiar(pedido);
     if (!base.etapas[etapaId]) return pedido;
     const etapas = normalizarEtapas(base.etapas);
@@ -329,6 +329,26 @@ export async function alternarEtapaConcluida(id, etapaId) {
     atualizado = {
       ...base,
       etapas,
+      atualizadoEm: new Date().toISOString(),
+    };
+    return atualizado;
+  });
+  salvar(pedidos);
+  return atualizado ? copiar(atualizado) : null;
+}
+
+// Marca/desmarca um documento do check-list (usado pela timeline/órgãos).
+export async function alternarDocumentoConcluido(id, chave) {
+  let atualizado = null;
+  pedidos = pedidos.map((pedido) => {
+    if (pedido.id !== id) return pedido;
+    const base = copiar(pedido);
+    atualizado = {
+      ...base,
+      docsConcluidos: {
+        ...(base.docsConcluidos || {}),
+        [chave]: !(base.docsConcluidos || {})[chave],
+      },
       atualizadoEm: new Date().toISOString(),
     };
     return atualizado;
