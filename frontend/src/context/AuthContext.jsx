@@ -1,42 +1,88 @@
-import { createContext, useContext, useState } from "react";
-import { TEST_USERS } from "./testUsers";
+import { createContext, useContext, useEffect, useState } from "react";
+import { login as loginRequest, me as meRequest } from "../services/api";
 
+const STORAGE_KEY = "poa_auth";
 
-const STORAGE_KEY = "poa_auth_user";
+const ROLE_LABELS = {
+  gestor: "Gestor",
+  socio: "Sócio",
+  colaborador: "Colaborador",
+};
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+function normalizarUsuario(usuario) {
+  return {
+    ...usuario,
+    // O resto do app compara ids como string (dados antigos do kanban).
+    id: String(usuario.id),
+    roleLabel: ROLE_LABELS[usuario.role] || usuario.role,
+  };
+}
 
-  function login(email, password) {
-    const found = TEST_USERS.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
-    );
-    if (!found) {
-      return { ok: false, error: "E-mail ou senha inválidos." };
+function lerSessao() {
+  try {
+    const salvo = localStorage.getItem(STORAGE_KEY);
+    if (!salvo) return null;
+    const sessao = JSON.parse(salvo);
+    if (!sessao?.token || !sessao?.user) return null;
+    return { token: sessao.token, user: normalizarUsuario(sessao.user) };
+  } catch {
+    return null;
+  }
+}
+
+export function AuthProvider({ children }) {
+  const [sessao, setSessao] = useState(lerSessao);
+
+  // Confere o token salvo em segundo plano: se expirou/foi revogado, desloga.
+  useEffect(() => {
+    if (!sessao?.token) return undefined;
+    let ativo = true;
+    meRequest(sessao.token)
+      .then((usuario) => {
+        if (!ativo) return;
+        setSessao((atual) =>
+          atual ? { ...atual, user: normalizarUsuario(usuario) } : atual
+        );
+      })
+      .catch((erro) => {
+        if (ativo && erro?.status === 401) {
+          setSessao(null);
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [sessao?.token]);
+
+  async function login(email, password) {
+    try {
+      const dados = await loginRequest(email.trim(), password);
+      const usuario = normalizarUsuario(await meRequest(dados.access_token));
+      const nova = { token: dados.access_token, user: usuario };
+      setSessao(nova);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nova));
+      return { ok: true };
+    } catch (erro) {
+      return {
+        ok: false,
+        error:
+          erro?.status === 401
+            ? "E-mail ou senha inválidos."
+            : erro?.message || "Não foi possível entrar. Tente novamente.",
+      };
     }
-    const { id: userId, name, email: userEmail, role, roleLabel } = found;
-    const safeUser = { id: userId, name, email: userEmail, role, roleLabel };
-    setUser(safeUser);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(safeUser));
-    return { ok: true };
   }
 
   function logout() {
-    setUser(null);
+    setSessao(null);
     localStorage.removeItem(STORAGE_KEY);
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user: sessao?.user || null, token: sessao?.token || null, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

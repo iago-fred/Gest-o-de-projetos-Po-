@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { NavLink } from "react-router-dom";
 import styled from "styled-components";
 import {
@@ -13,6 +13,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { ICONE, ICONE_STROKE } from "../../styles/designTokens";
 import logo from "../../assets/logo.svg";
+import InteractiveLines from "./InteractiveLines";
 
 const Section = styled.aside`
   width: var(--nav-width);
@@ -25,15 +26,6 @@ const Section = styled.aside`
   flex-shrink: 0;
   overflow: hidden;
   padding: 20px 14px;
-`;
-
-const LinesCanvas = styled.svg`
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
 `;
 
 const Content = styled.div`
@@ -147,101 +139,14 @@ const LogoutButton = styled.button`
   }
 `;
 
-const LINE_COUNT = 12;
 
 export default function NavSection() {
   const { user, logout } = useAuth();
   const sectionRef = useRef(null);
-  const targetMouse = useRef({ x: 0.5, y: 0.5, active: false });
-  const currentMouse = useRef({ x: 0.5, y: 0.5, strength: 0 });
-  const [mouse, setMouse] = useState({ x: 0.5, y: 0.5, strength: 0 });
-
-  useEffect(() => {
-    let frameId;
-
-    const animate = () => {
-      const targetStrength = targetMouse.current.active ? 1 : 0;
-      currentMouse.current.x += (targetMouse.current.x - currentMouse.current.x) * 0.14;
-      currentMouse.current.y += (targetMouse.current.y - currentMouse.current.y) * 0.14;
-      currentMouse.current.strength += (targetStrength - currentMouse.current.strength) * 0.1;
-
-      setMouse({
-        x: currentMouse.current.x,
-        y: currentMouse.current.y,
-        strength: currentMouse.current.strength,
-      });
-
-      frameId = requestAnimationFrame(animate);
-    };
-
-    frameId = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frameId);
-  }, []);
-
-  function handleMouseMove(e) {
-    const rect = sectionRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top) / rect.height;
-    targetMouse.current = {
-      x: Math.max(0, Math.min(1, x)),
-      y: Math.max(0, Math.min(1, y)),
-      active: true,
-    };
-  }
-
-  function handleMouseLeave() {
-    targetMouse.current = { ...targetMouse.current, active: false };
-  }
-
-  const mouseSvgX = mouse.x * 240;
-  const mouseSvgY = mouse.y * 900;
 
   return (
-    <Section
-      ref={sectionRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      aria-label="Navegação principal"
-    >
-      <LinesCanvas viewBox="0 0 240 900" preserveAspectRatio="none" aria-hidden="true">
-        {Array.from({ length: LINE_COUNT }, (_, i) => {
-          // Topo mais estreito e saindo da esquerda fora da tela; base mais larga e inclinada
-          const topX = -100 + i * 9;
-          const bottomX = 20 + i * 21;
-
-          // 4 pontos ao longo da altura para permitir deformação regional
-          const yPoints = [-20, 260, 580, 920];
-          const basePoints = yPoints.map((y, idx) => {
-            const t = idx / (yPoints.length - 1);
-            const organicWave = Math.sin(t * Math.PI * 1.3 + i * 0.35) * (18 + i * 1.2);
-            const baseX = topX + (bottomX - topX) * t + organicWave;
-
-            // Influência regional do mouse (mais forte perto do cursor)
-            const dy = (y - mouseSvgY) / 220;
-            const dx = baseX - mouseSvgX;
-            const regionalFalloff = Math.exp(-(dy * dy)) * mouse.strength;
-            const pushDirection = dx >= 0 ? 1 : -1;
-            const proximityX = Math.exp(-Math.abs(dx) / 95);
-            const displacement = pushDirection * (85 * regionalFalloff * (0.35 + proximityX));
-
-            return { x: baseX + displacement, y };
-          });
-
-          const [p0, p1, p2, p3] = basePoints;
-          const d = `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${p3.x} ${p3.y}`;
-
-          return (
-            <path
-              key={i}
-              d={d}
-              fill="none"
-              stroke="rgba(255, 255, 255, 0.1)"
-              strokeWidth="1"
-            />
-          );
-        })}
-      </LinesCanvas>
+    <Section ref={sectionRef} aria-label="Navegação principal">
+      <InteractiveLines targetRef={sectionRef} />
 
       <Content>
         <Logo src={logo} alt="Poã" />

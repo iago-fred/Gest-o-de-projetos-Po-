@@ -1,11 +1,21 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import styled from "styled-components";
-import { Lock, LogIn, Mail } from "lucide-react";
+import {
+  CalendarDays,
+  FileCheck2,
+  FolderKanban,
+  Lock,
+  LogIn,
+  Mail,
+  Users,
+} from "lucide-react";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import Input from "../components/ui/Input";
-import { TEST_USERS } from "../context/testUsers";
+import InteractiveLines from "../components/layout/InteractiveLines";
 import { useAuth } from "../context/AuthContext";
+import { ICONE } from "../styles/designTokens";
+import logo from "../assets/logo.svg";
 
 const PageWrapper = styled.div`
   min-height: 100vh;
@@ -19,40 +29,100 @@ const PageWrapper = styled.div`
 `;
 
 const LeftPanel = styled.div`
-  background-color: var(--azul);
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(180deg, var(--bg-nav) 25%, #233451 100%);
+  background-color: var(--bg-nav);
   color: #ffffff;
-  padding: 56px;
+  padding: 44px 48px 40px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
 
   @media (max-width: 768px) {
     display: none;
   }
 `;
 
-const BrandTitle = styled.div`
-  font-size: 3rem;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.5px;
+const LeftContent = styled.div`
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+`;
 
-  span {
-    display: block;
-    font-size: 0.78rem;
-    font-weight: 400;
-    color: var(--laranja);
-    letter-spacing: 3px;
-    margin-top: 8px;
-    text-transform: uppercase;
-  }
+const Brand = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+`;
+
+const Logo = styled.img`
+  width: clamp(150px, 42%, 210px);
+  display: block;
+`;
+
+const BrandTag = styled.span`
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 3.4px;
+  text-transform: uppercase;
+  color: var(--accent);
+`;
+
+const Middle = styled.div`
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 40px 0;
 `;
 
 const Tagline = styled.p`
-  font-size: 1.45rem;
+  font-size: 1.5rem;
   line-height: 1.35;
-  max-width: 22ch;
-  color: #e2e8f0;
+  max-width: 24ch;
+  color: #eef2fb;
+`;
+
+const FeatureList = styled.ul`
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  padding-top: 18px;
+`;
+
+const Feature = styled.li`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  color: var(--text-nav);
+  font-size: 0.9rem;
+  transition: background-color 0.2s, color 0.2s;
+
+  svg {
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background-color: var(--bg-nav-hover);
+    color: #ffffff;
+  }
+`;
+
+const PanelFooter = styled.div`
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  padding-top: 16px;
+  font-size: 0.76rem;
+  color: #b9c6e6;
 `;
 
 const RightPanel = styled.div`
@@ -76,56 +146,56 @@ const ErrorText = styled.p`
   border-radius: 8px;
 `;
 
-const TestUsersBox = styled.div`
-  border-top: 1px solid var(--border-color);
-  padding-top: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-
-  span {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-`;
-
-const TestButtons = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-`;
+const FEATURES = [
+  { icon: FolderKanban, label: "Projetos e etapas em um kanban claro" },
+  { icon: CalendarDays, label: "Prazos e agenda sempre à vista" },
+  { icon: Users, label: "Equipe e responsáveis organizados" },
+  { icon: FileCheck2, label: "Documentos dos órgãos sob controle" },
+];
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const panelRef = useRef(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [entrando, setEntrando] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
-    const res = login(email, password);
-    if (!res.ok) {
-      setError(res.error);
+    setEntrando(true);
+    const resultado = await login(email, password);
+    if (!resultado.ok) {
+      setError(resultado.error);
     }
-  }
-
-  function handleQuickLogin(testUser) {
-    setError("");
-    login(testUser.email, testUser.password);
+    setEntrando(false);
   }
 
   return (
     <PageWrapper>
-      <LeftPanel>
-        <BrandTitle>
-          poã
-          <span>Gestão de projetos</span>
-        </BrandTitle>
-        <Tagline>Acompanhe prazos, etapas e equipes em um só lugar.</Tagline>
+      <LeftPanel ref={panelRef}>
+        <InteractiveLines targetRef={panelRef} lineCount={14} />
+        <LeftContent>
+          <Brand>
+            <Logo src={logo} alt="poã arquitetura" />
+            <BrandTag>Gestão de projetos</BrandTag>
+          </Brand>
+
+          <Middle>
+            <Tagline>Acompanhe prazos, etapas e equipes em um só lugar.</Tagline>
+            <FeatureList>
+              {FEATURES.map(({ icon: Icon, label }) => (
+                <Feature key={label}>
+                  <Icon size={ICONE.md} />
+                  {label}
+                </Feature>
+              ))}
+            </FeatureList>
+          </Middle>
+
+          <PanelFooter>poã arquitetura · acesso restrito à equipe</PanelFooter>
+        </LeftContent>
       </LeftPanel>
 
       <RightPanel>
@@ -136,7 +206,7 @@ export default function LoginPage() {
           title="Entrar"
           subtitle="Acesse com seu e-mail e senha"
         >
-          {error && <ErrorText>{error}</ErrorText>}
+          {error && <ErrorText role="alert">{error}</ErrorText>}
 
           <Input
             label="E-mail"
@@ -145,6 +215,7 @@ export default function LoginPage() {
             placeholder="seu@email.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            autoComplete="username"
             required
           />
 
@@ -155,31 +226,14 @@ export default function LoginPage() {
             placeholder="••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
             required
           />
 
-          <Button type="submit" fullWidth>
+          <Button type="submit" fullWidth disabled={entrando}>
             <LogIn size={18} />
-            Entrar
+            {entrando ? "Entrando…" : "Entrar"}
           </Button>
-
-          <TestUsersBox>
-            <span>Usuários de teste (senha: 123456)</span>
-            <TestButtons>
-              {TEST_USERS.map((u) => (
-                <Button
-                  key={u.id}
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => handleQuickLogin(u)}
-                  title={`${u.email} / ${u.password}`}
-                >
-                  {u.roleLabel}
-                </Button>
-              ))}
-            </TestButtons>
-          </TestUsersBox>
         </LoginCard>
       </RightPanel>
     </PageWrapper>

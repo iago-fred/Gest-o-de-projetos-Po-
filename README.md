@@ -34,7 +34,8 @@ npm run dev
 
 Detalhes: [`frontend/AGENTS.md`](frontend/AGENTS.md).
 
-> Estado atual: o frontend ainda persiste os dados em `localStorage`; a integração com a API
+> Estado atual: o **login já usa a API real** (`/auth/login` + `/auth/me`). Os dados de
+> projetos/contatos/órgãos ainda são mock/localStorage — a integração completa com a API
 > do `backend/` ainda não foi feita.
 
 ## Deploy em containers (VPS)

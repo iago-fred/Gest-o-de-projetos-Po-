@@ -92,6 +92,12 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 - **Documentos:** o checkbox fica disponível na página de detalhe para gestor (qualquer projeto) e colaborador **membro** (persistência imediata via `alternarDocumentoConcluido`); sócio é somente leitura. As **etapas** são somente leitura na página — o gestor altera pelo modal.
 - **Agenda:** mostra **início e término** de cada etapa (chips com prefixo `▸` = início; sem prefixo = prazo/término) e o resumo dos próximos 7 dias + prazos vencidos.
 
+## Login real na API (04/12/2026)
+- `src/services/api.js` centraliza o HTTP: base `VITE_API_URL` ou `${BASE_URL}api` (em produção `/poa/api`). Em dev, `frontend/.env.development` aponta para `http://127.0.0.1:8090`.
+- `AuthContext` faz `POST /auth/login` (form-urlencoded) → `GET /auth/me`, guarda `{token, user}` em `localStorage` (`poa_auth`), normaliza `id` para string e adiciona `roleLabel`. Token inválido (401) desloga.
+- A tela de login **não tem mais usuários de teste**: só e-mail/senha reais.
+- Painel esquerdo do login replica a aside: mesmo gradiente (`--bg-nav` → `#233451`), logo branca, e as linhas interativas do componente compartilhado `components/layout/InteractiveLines.jsx` (também usado na `NavSection`).
+
 ## Página de detalhe do projeto (04/12/2026)
 - Rota `/projetos/:id` (`src/pages/ProjetoDetalhePage.jsx`). Clicar no card/nome ou no olho do kanban (e das listas de concluídos/cancelados) abre a página.
 - Layout em duas colunas: progresso das 7 etapas (datas, etapa atual, concluída/vencida), tarefas, documentos dos órgãos; ao lado, equipe, órgãos e aviso de atraso.
