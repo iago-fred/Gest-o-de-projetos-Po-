@@ -1195,14 +1195,16 @@ export default function ProjetosPage() {
                   onChange={(e) => alterarTarefa(indice, "prazo", e.target.value)}
                   disabled={!gerenciar}
                 />
-                <IconButton
-                  type="button"
-                  tom="perigo"
-                  onClick={() => removerTarefa(indice)}
-                  aria-label="Remover tarefa"
-                >
-                  <Trash2 size={ICONE.sm} />
-                </IconButton>
+                {gerenciar && (
+                  <IconButton
+                    type="button"
+                    tom="perigo"
+                    onClick={() => removerTarefa(indice)}
+                    aria-label="Remover tarefa"
+                  >
+                    <Trash2 size={ICONE.sm} />
+                  </IconButton>
+                )}
               </TarefaRow>
             ))}
             {gerenciar && (
