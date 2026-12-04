@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String, Text
+from sqlalchemy import JSON, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -17,6 +17,8 @@ class ApprovalBody(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200), unique=True)
     description: Mapped[str | None] = mapped_column(Text)
+    # Documentos exigidos por este órgão (template usado ao vincular ao projeto).
+    documents: Mapped[list[str]] = mapped_column(JSON, default=list, server_default=text("'[]'"))
 
     checklist_items: Mapped[list["ChecklistItem"]] = relationship(
         back_populates="approval_body", cascade="all, delete-orphan"

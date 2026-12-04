@@ -10,8 +10,11 @@ from app.schemas.user import UserCreate, UserUpdate
 from app.services._common import apply_changes, commit_or_conflict, get_or_404
 
 
-def list_users(db: Session) -> list[User]:
-    return list(db.scalars(select(User).order_by(User.name)))
+def list_users(db: Session, include_inactive: bool = False) -> list[User]:
+    query = select(User).order_by(User.name)
+    if not include_inactive:
+        query = query.where(User.is_active)
+    return list(db.scalars(query))
 
 
 def get_user(db: Session, user_id: int) -> User:
@@ -32,12 +35,23 @@ def load_active_users(db: Session, user_ids: Collection[int]) -> list[User]:
 def create_user(db: Session, data: UserCreate) -> User:
     user = User(
         name=data.name,
+        username=data.username.lower() if data.username else None,
         email=data.email.lower(),
+        phone=data.phone,
         password_hash=hash_password(data.password),
         role=data.role,
     )
     db.add(user)
-    commit_or_conflict(db, "Já existe um usuário com este e-mail")
+    commit_or_conflict(db, "Já existe um usuário com este e-mail ou nome de usuário")
+    return user
+
+
+def deactivate_user(db: Session, actor: User, user_id: int) -> User:
+    user = get_user(db, user_id)
+    if user.id == actor.id:
+        raise BusinessRuleError("Você não pode desativar a própria conta")
+    user.is_active = False
+    db.commit()
     return user
 
 
@@ -52,6 +66,8 @@ def update_user(db: Session, actor: User, user_id: int, data: UserUpdate) -> Use
         # Evita ficar sem nenhum gestor por acidente.
         raise BusinessRuleError("Você não pode se desativar nem remover o próprio papel de gestor")
 
+    if changes.get("username"):
+        changes["username"] = changes["username"].lower()
     apply_changes(user, changes)
-    db.commit()
+    commit_or_conflict(db, "Já existe um usuário com este e-mail ou nome de usuário")
     return user

@@ -8,8 +8,8 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 
 @router.get("", response_model=list[UserOut])
-def list_users(_: CurrentUser, db: DB):
-    return user_service.list_users(db)
+def list_users(_: CurrentUser, db: DB, incluir_inativos: bool = False):
+    return user_service.list_users(db, include_inactive=incluir_inativos)
 
 
 @router.get("/{user_id}", response_model=UserOut)
@@ -25,3 +25,9 @@ def create_user(payload: UserCreate, _: Gestor, db: DB):
 @router.patch("/{user_id}", response_model=UserOut)
 def update_user(user_id: int, payload: UserUpdate, actor: Gestor, db: DB):
     return user_service.update_user(db, actor, user_id, payload)
+
+
+@router.delete("/{user_id}", response_model=UserOut)
+def deactivate_user(user_id: int, actor: Gestor, db: DB):
+    """Desativa (soft delete). O usuário some da listagem padrão, mas mantém o histórico."""
+    return user_service.deactivate_user(db, actor, user_id)

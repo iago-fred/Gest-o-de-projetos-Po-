@@ -27,19 +27,26 @@ def _sem_etapa_repetida(stages: list[ProjectStageIn] | None) -> list[ProjectStag
     return stages
 
 
-class ProjectStageOut(ORMModel):
-    stage: Stage
-    start_date: date | None
-    end_date: date | None
-    completed_at: date | None
+class _EquipeMixin(BaseModel):
+    responsavel_ids: list[int] = []
+    colaborador_ids: list[int] = []
+    # Compatibilidade com a API antiga: `member_ids` = responsáveis.
+    member_ids: list[int] = []
+
+    @model_validator(mode="after")
+    def _sem_pessoa_nas_duas_listas(self) -> "_EquipeMixin":
+        if set(self.responsavel_ids) & set(self.colaborador_ids):
+            raise ValueError("Uma pessoa não pode ser responsável e colaboradora do mesmo projeto")
+        return self
 
 
-class ProjectCreate(BaseModel):
+class ProjectCreate(_EquipeMixin):
     name: str = Field(min_length=1, max_length=200)
     client: str | None = None
+    client_id: int | None = None
     description: str | None = None
     stage: Stage = Stage.VIABILIDADE
-    member_ids: list[int] = []
+    approval_body_ids: list[int] = []
     stages: list[ProjectStageIn] = []
 
     @model_validator(mode="after")
@@ -53,29 +60,54 @@ class ProjectUpdate(PatchModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=200)
     client: str | None = None
+    client_id: int | None = None
     description: str | None = None
     stage: Stage | None = None
+    completed_at: date | None = None
+    canceled_at: date | None = None
+    responsavel_ids: list[int] | None = None
+    colaborador_ids: list[int] | None = None
+    approval_body_ids: list[int] | None = None
     stages: list[ProjectStageIn] | None = None
 
     @model_validator(mode="after")
     def _check_stages(self) -> "ProjectUpdate":
         _sem_etapa_repetida(self.stages)
+        if (
+            self.responsavel_ids is not None
+            and self.colaborador_ids is not None
+            and set(self.responsavel_ids) & set(self.colaborador_ids)
+        ):
+            raise ValueError("Uma pessoa não pode ser responsável e colaboradora do mesmo projeto")
         return self
+
+
+class ProjectStageOut(ORMModel):
+    stage: Stage
+    start_date: date | None
+    end_date: date | None
+    completed_at: date | None
 
 
 class ProjectOut(ORMModel):
     id: int
     name: str
     client: str | None
+    client_id: int | None
     description: str | None
     stage: Stage
+    completed_at: date | None
+    canceled_at: date | None
     is_overdue: bool
     members: list[UserOut]
+    responsaveis: list[UserOut]
+    colaboradores: list[UserOut]
     stages: list[ProjectStageOut]
+    tasks: list[TaskOut]
+    checklist: list[ChecklistItemOut]
     created_at: datetime
     updated_at: datetime
 
 
 class ProjectDetail(ProjectOut):
-    tasks: list[TaskOut]
-    checklist: list[ChecklistItemOut]
+    pass
