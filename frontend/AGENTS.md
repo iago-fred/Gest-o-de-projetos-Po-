@@ -97,6 +97,11 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 - Modais ocupam a tela com rolagem interna; grids de cards viram 1 coluna abaixo de 480px; calendário rola dentro do card; timeline de etapas e tarefas quebram linha.
 - `html/body/#root` com `overflow-x: hidden` e imagens `max-width: 100%`.
 
+## Edição de senha de usuário (04/12/2026)
+- `PATCH /users/{id}` aceita `password` (mín. 8; vazio/omitido mantém). O service gera o hash e atualiza `password_changed_at`, invalidando tokens antigos do usuário.
+- Na tela **Usuários**, o campo "Senha (deixe em branco para manter)" agora envia a senha só quando preenchida; erros da API aparecem no modal.
+- Ao trocar a **própria** senha, o front desloga (o token atual é invalidado). Trocar a senha de outro usuário não afeta a sessão do gestor.
+
 ## Dados 100% na API (04/12/2026)
 - Todos os services (`usuarios`, `contatos`, `orgaos`, `projetos`) chamam `src/services/api.js`; não há seed nem localStorage de dados.
 - `projetosService` mapeia o contrato do backend para o formato do kanban: `name→nome`, `client_id→clienteId`, `responsaveis/colaboradores→responsavelIds/colaboradorIds`, `approval_body_ids→orgaoIds`, `stage→etapaAtual` (snake_case ↔ hyphen), `tasks→tarefas`, `stages→etapas`, `checklist→docsConcluidos` e `completed_at/canceled_at→concluidoEm/canceladoEm`.
