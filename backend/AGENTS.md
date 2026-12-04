@@ -62,13 +62,17 @@ Regras de dependência (quem pode importar quem): `routers → services → mode
 
 ## Permissões (o requisito mais sensível do sistema)
 
+Papéis: `gestor`, `socio` e `colaborador`. **Sócio e colaborador têm as mesmas permissões
+na API**; a distinção existe só para o frontend.
+
 Leitura: **qualquer usuário autenticado lê tudo**.
 
 Escrita:
 
-| Ação | Gestor | Demais usuários |
+| Ação | Gestor | Sócio / Colaborador |
 |---|---|---|
-| Tarefas do projeto (criar, editar, concluir, excluir) | qualquer projeto | só onde é **membro** |
+| Criar, editar (título/prazo) e excluir tarefa | qualquer projeto | **não** |
+| Marcar/desmarcar o checkbox da tarefa (`done`) | qualquer projeto | só onde é **membro** |
 | Marcar/desmarcar item do checklist (`done`) | qualquer projeto | só onde é **membro** |
 | Criar, renomear e excluir itens do checklist | sim | **não** |
 | Editar projeto, mover no kanban, criar/excluir projeto | sim | **não** |

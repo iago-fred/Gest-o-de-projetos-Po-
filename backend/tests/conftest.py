@@ -24,8 +24,8 @@ security._hasher = PasswordHash((Argon2Hasher(time_cost=1, memory_cost=8, parall
 PASSWORD = "senha12345"
 USERS = {
     "gestor": ("Gestora", "gestor@poa.com", Role.GESTOR),
-    "ana": ("Ana", "ana@poa.com", Role.MEMBRO),
-    "bruno": ("Bruno", "bruno@poa.com", Role.MEMBRO),
+    "ana": ("Ana", "ana@poa.com", Role.COLABORADOR),
+    "bruno": ("Bruno", "bruno@poa.com", Role.COLABORADOR),
 }
 
 

@@ -1,7 +1,8 @@
 """Rede de segurança das permissões.
 
 1. Toda rota (exceto login/health/docs) exige autenticação.
-2. Um não gestor é barrado (403) em TODA ação que não seja tarefa/checklist de projeto seu.
+2. Um não gestor é barrado (403) em TODA ação de escrita. A exceção é marcar/desmarcar
+   o checkbox de tarefa/checklist de um projeto do qual é membro.
 
 Rota nova de escrita? Adicione-a aqui.
 """
@@ -71,6 +72,18 @@ FORBIDDEN_FOR_MEMBERS = {
     "editar usuário": lambda w: ("PATCH", f"/users/{w.ana}", {"role": "gestor"}),
     # projeto onde a Ana NÃO é membro (p2):
     "criar tarefa em projeto alheio": lambda w: ("POST", f"/projects/{w.p2}/tasks", {"title": "x"}),
+    # mesmo no próprio projeto, criar/editar/excluir tarefa é só do gestor:
+    "criar tarefa no próprio projeto": lambda w: (
+        "POST",
+        f"/projects/{w.p1}/tasks",
+        {"title": "x"},
+    ),
+    "editar título de tarefa": lambda w: (
+        "PATCH",
+        f"/projects/{w.p1}/tasks/{w.task}",
+        {"title": "x"},
+    ),
+    "excluir tarefa": lambda w: ("DELETE", f"/projects/{w.p1}/tasks/{w.task}", None),
     "marcar checklist em projeto alheio": lambda w: (
         "PATCH",
         f"/projects/{w.p2}/checklist/1",
@@ -96,5 +109,6 @@ def test_forbidden_actions_changed_nothing(client, auth, world):
     assert project["name"] == "P1" and project["stage"] == "viabilidade"
     assert [m["id"] for m in project["members"]] == [world.ana]
     assert project["checklist"][0]["title"] == "Memorial" and not project["checklist"][0]["done"]
+    assert project["tasks"][0]["title"] == "Protocolar" and not project["tasks"][0]["done"]
     assert len(client.get("/projects", headers=g).json()) == 2
     assert len(client.get("/users", headers=g).json()) == 3

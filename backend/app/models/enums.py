@@ -2,8 +2,15 @@ import enum
 
 
 class Role(enum.StrEnum):
+    """Papéis do sistema.
+
+    `socio` e `colaborador` têm exatamente as mesmas permissões na API
+    (a diferença entre eles é só de apresentação no frontend).
+    """
+
     GESTOR = "gestor"
-    MEMBRO = "membro"
+    SOCIO = "socio"
+    COLABORADOR = "colaborador"
 
 
 class Stage(enum.StrEnum):
@@ -16,3 +23,7 @@ class Stage(enum.StrEnum):
     ANTEPROJETO = "anteprojeto"
     EXECUTIVO = "executivo"
     OBRA_POS_OBRA = "obra_pos_obra"
+
+
+# Ordem do fluxo (kanban e timeline). Fonte única para criar as 7 etapas.
+STAGE_ORDER: tuple[Stage, ...] = tuple(Stage)

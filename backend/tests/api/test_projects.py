@@ -16,19 +16,37 @@ def test_gestor_creates_moves_and_deletes(client, auth):
     g = auth("gestor")
     created = client.post(
         "/projects",
-        json={"name": "Casa X", "client": "Maria", "stage_deadline": "2030-01-01"},
+        json={"name": "Casa X", "client": "Maria"},
         headers=g,
     )
     assert created.status_code == 201
     project = created.json()
     assert project["stage"] == "viabilidade" and project["is_overdue"] is False
+    # As 7 etapas nascem junto com o projeto.
+    assert [row["stage"] for row in project["stages"]] == [
+        "viabilidade",
+        "estudo_preliminar",
+        "iphan",
+        "legal",
+        "anteprojeto",
+        "executivo",
+        "obra_pos_obra",
+    ]
 
     moved = client.patch(
         f"/projects/{project['id']}",
-        json={"stage": "iphan", "stage_deadline": "2030-06-01"},
+        json={
+            "stage": "iphan",
+            "stages": [
+                {"stage": "viabilidade", "end_date": "2030-01-31", "completed_at": "2030-01-30"},
+                {"stage": "iphan", "start_date": "2030-02-01", "end_date": "2030-06-01"},
+            ],
+        },
         headers=g,
     )
     assert moved.json()["stage"] == "iphan"
+    iphan = next(row for row in moved.json()["stages"] if row["stage"] == "iphan")
+    assert iphan["end_date"] == "2030-06-01"
     assert client.delete(f"/projects/{project['id']}", headers=g).status_code == 204
     assert client.get(f"/projects/{project['id']}", headers=g).status_code == 404
 
@@ -44,9 +62,22 @@ def test_is_overdue_when_deadline_passed(client, auth):
     g = auth("gestor")
     yesterday = (date.today() - timedelta(days=1)).isoformat()
     project = client.post(
-        "/projects", json={"name": "Atrasado", "stage_deadline": yesterday}, headers=g
+        "/projects",
+        json={
+            "name": "Atrasado",
+            "stages": [{"stage": "viabilidade", "end_date": yesterday}],
+        },
+        headers=g,
     )
     assert project.json()["is_overdue"] is True
+
+    # Concluir a etapa tira o atraso, mesmo com o término no passado.
+    finished = client.patch(
+        f"/projects/{project.json()['id']}",
+        json={"stages": [{"stage": "viabilidade", "completed_at": date.today().isoformat()}]},
+        headers=g,
+    )
+    assert finished.json()["is_overdue"] is False
 
 
 def test_patch_can_clear_nullable_but_not_required_fields(client, auth, world):
@@ -58,6 +89,9 @@ def test_patch_can_clear_nullable_but_not_required_fields(client, auth, world):
     )
     assert client.patch(f"/projects/{world.p1}", json={"name": None}, headers=g).status_code == 422
     assert client.patch(f"/projects/{world.p1}", json={"stage": None}, headers=g).status_code == 422
+    assert (
+        client.patch(f"/projects/{world.p1}", json={"stages": None}, headers=g).status_code == 422
+    )
 
 
 def test_members_add_remove_and_validation(client, auth, world):

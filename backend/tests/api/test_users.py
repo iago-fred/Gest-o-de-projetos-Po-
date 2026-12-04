@@ -5,7 +5,7 @@ def test_gestor_creates_user_with_normalized_email_and_default_role(client, auth
     response = client.post("/users", json=NEW_USER, headers=auth("gestor"))
     assert response.status_code == 201
     assert response.json()["email"] == "carla@poa.com"
-    assert response.json()["role"] == "membro"
+    assert response.json()["role"] == "colaborador"
 
 
 def test_new_user_can_log_in(client, auth):
@@ -29,7 +29,7 @@ def test_gestor_cannot_lock_themself_out(client, auth):
     g = auth("gestor")
     me = client.get("/auth/me", headers=g).json()["id"]
     assert client.patch(f"/users/{me}", json={"is_active": False}, headers=g).status_code == 400
-    assert client.patch(f"/users/{me}", json={"role": "membro"}, headers=g).status_code == 400
+    assert client.patch(f"/users/{me}", json={"role": "colaborador"}, headers=g).status_code == 400
     assert client.patch(f"/users/{me}", json={"name": "Novo nome"}, headers=g).status_code == 200
 
 

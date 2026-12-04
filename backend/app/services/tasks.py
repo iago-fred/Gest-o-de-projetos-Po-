@@ -1,7 +1,8 @@
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import NotFoundError
-from app.models import Project, Task
+from app.core.exceptions import NotFoundError, PermissionDeniedError
+from app.core.permissions import can_edit_task_fields
+from app.models import Project, Task, User
 from app.schemas.task import TaskCreate, TaskUpdate
 from app.services._common import apply_changes
 
@@ -21,9 +22,15 @@ def create_task(db: Session, project: Project, data: TaskCreate) -> Task:
     return task
 
 
-def update_task(db: Session, project: Project, task_id: int, data: TaskUpdate) -> Task:
+def update_task(db: Session, project: Project, task_id: int, data: TaskUpdate, actor: User) -> Task:
+    """Gestor edita qualquer campo; membro do projeto só o checkbox (`done`)."""
+    changes = data.changes()
+    if not can_edit_task_fields(actor, project, changes.keys()):
+        raise PermissionDeniedError(
+            "Só o gestor pode criar, editar ou excluir tarefas; você pode apenas marcar o checkbox"
+        )
     task = _get_task(db, project, task_id)
-    apply_changes(task, data.changes())
+    apply_changes(task, changes)
     db.commit()
     return task
 
