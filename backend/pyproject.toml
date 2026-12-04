@@ -1,0 +1,23 @@
+[project]
+name = "poa-backend"
+version = "0.1.0"
+description = "API de gestão de projetos da Poã Arquitetura"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "N", "C4", "RUF"]
+ignore = [
+    "B008",    # Depends() em defaults é o padrão do FastAPI
+    "RUF012",  # ClassVar mutável: usamos frozenset
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
