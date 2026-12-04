@@ -52,8 +52,11 @@ docker compose ps
 - **web**: build do Vite servido por Nginx em `127.0.0.1:8091`
 
 O Caddy da VPS publica o app em `https://il.api.br/poa/` e a API em
-`https://il.api.br/poa/api/` (o build do front usa `VITE_BASE=/poa/`). Para servir em um
-domínio próprio, use `VITE_BASE=/` e ajuste o `Caddyfile`.
+`https://il.api.br/poa/api/` (docs em `https://il.api.br/poa/api/docs`). O build do front
+usa `VITE_BASE=/poa/`. Para servir em um domínio próprio, use `VITE_BASE=/` e ajuste o
+`Caddyfile`.
+
+Atualizações: `./deploy.sh` (git pull + rebuild + up).
 
 Primeiro gestor:
 
