@@ -89,3 +89,8 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 - **Projetos:** botão "Criar pedido", arrastar, avançar/concluir e cancelar só para gestor. Sócio e colaborador abrem o modal em modo leitura ("Detalhes do pedido", apenas "Fechar").
 - **Colaborador** pode marcar/desmarcar **documentos** e **etapas** direto no modal (persistência imediata via `alternarDocumentoConcluido`/`alternarEtapaConcluida`, sem botão Salvar). Sócio não pode.
 - **Agenda:** também filtra por `podeVerPedido` e mostra **início e término** de cada etapa (chips com prefixo `▸` = início; sem prefixo = prazo/término). O resumo conta eventos dos próximos 7 dias e prazos de etapa vencidos.
+
+## Ajustes de leitura (04/12/2026 — 2ª rodada)
+- **Nomes na equipe:** não-gestor vê apenas os chips dos responsáveis/colaboradores **já selecionados** (os demais nomes ficam ocultos) — só o gestor vê a lista completa para selecionar.
+- **Tarefas:** checkbox liberado para gestor e colaborador (colaborador salva na hora via `toggleTarefaPedido`); a **data da tarefa** continua bloqueada para não-gestor; **remover tarefa** e **adicionar tarefa** só para gestor.
+- **Prazos por etapa:** a seção editável só aparece para o gestor (as datas continuam visíveis na timeline).
