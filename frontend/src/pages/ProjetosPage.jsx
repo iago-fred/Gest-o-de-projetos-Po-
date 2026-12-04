@@ -238,11 +238,35 @@ const TimelineRotulos = styled.div`
   gap: 3px;
 `;
 
-const RotuloEtapa = styled.span`
-  font-size: 0.64rem;
-  line-height: 1.2;
+const RotuloColuna = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   text-align: center;
+  padding: 0 2px;
+`;
+
+const RotuloEtapa = styled.span`
+  font-size: 0.66rem;
+  line-height: 1.2;
+  font-weight: ${({ $atual }) => ($atual ? 700 : 500)};
+  color: ${({ $atual }) => ($atual ? "var(--azul)" : "var(--text-secondary)")};
+`;
+
+const RotuloData = styled.span`
+  font-size: 0.6rem;
+  line-height: 1.2;
   color: var(--text-secondary);
+  white-space: nowrap;
+`;
+
+const RotuloConcluida = styled.span`
+  font-size: 0.6rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--success);
+  white-space: nowrap;
 `;
 
 const Timeline = styled.div`
@@ -586,6 +610,12 @@ const ResumoItem = styled.span`
     color: var(--text-primary);
   }
 `;
+
+function dataCurta(iso) {
+  if (!iso) return "—";
+  const [ano, mes, dia] = String(iso).slice(0, 10).split("-");
+  return `${dia}/${mes}/${ano.slice(2)}`;
+}
 
 function iniciaisDe(nome) {
   return nome
@@ -943,9 +973,25 @@ export default function ProjetosPage() {
                 })}
               </Timeline>
               <TimelineRotulos>
-                {ETAPAS.map((etapa) => (
-                  <RotuloEtapa key={etapa.id}>{etapa.nome}</RotuloEtapa>
-                ))}
+                {ETAPAS.map((etapa) => {
+                  const prazoForm = form.prazosEtapas[etapa.id] || {};
+                  const prazoSalvo =
+                    (pedidoEmEdicao && pedidoEmEdicao.etapas[etapa.id]) || {};
+                  const atual = Boolean(
+                    pedidoEmEdicao && pedidoEmEdicao.etapaAtual === etapa.id
+                  );
+                  return (
+                    <RotuloColuna key={etapa.id}>
+                      <RotuloEtapa $atual={atual}>{etapa.nome}</RotuloEtapa>
+                      <RotuloData>
+                        {dataCurta(prazoForm.inicio)} – {dataCurta(prazoForm.fim)}
+                      </RotuloData>
+                      {prazoSalvo.concluidoEm && (
+                        <RotuloConcluida>✓ {dataCurta(prazoSalvo.concluidoEm)}</RotuloConcluida>
+                      )}
+                    </RotuloColuna>
+                  );
+                })}
               </TimelineRotulos>
             </TimelineComRotulos>
           </Section>
