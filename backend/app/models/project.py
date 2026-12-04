@@ -2,6 +2,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    JSON,
     Column,
     Date,
     DateTime,
@@ -11,6 +12,7 @@ from sqlalchemy import (
     Text,
     and_,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -46,6 +48,10 @@ class Project(CreatedAtMixin, Base):
     )
     completed_at: Mapped[date | None] = mapped_column(Date)
     canceled_at: Mapped[date | None] = mapped_column(Date)
+    # Órgãos escolhidos (mesmo os sem documentos, para o front não perder a seleção).
+    approval_body_ids: Mapped[list[int]] = mapped_column(
+        JSON, default=list, server_default=text("'[]'")
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

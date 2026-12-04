@@ -153,6 +153,7 @@ def _definir_equipe(
 def _sincronizar_checklist(db: Session, project: Project, body_ids: list[int]) -> None:
     """Espelha os documentos dos órgãos escolhidos no checklist do projeto."""
     ids = list(dict.fromkeys(body_ids))
+    project.approval_body_ids = ids
     bodies = list(db.scalars(select(ApprovalBody).where(ApprovalBody.id.in_(ids)))) if ids else []
     if len(bodies) != len(ids):
         raise InvalidReferenceError("Órgão de aprovação inexistente")

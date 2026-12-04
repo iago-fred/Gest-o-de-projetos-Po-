@@ -98,6 +98,7 @@ class ProjectOut(ORMModel):
     stage: Stage
     completed_at: date | None
     canceled_at: date | None
+    approval_body_ids: list[int]
     is_overdue: bool
     members: list[UserOut]
     responsaveis: list[UserOut]
