@@ -708,8 +708,9 @@ export default function ProjetosPage() {
   const [arrastandoId, setArrastandoId] = useState(null);
   const arrastandoRef = useRef(null);
 
-  // A página de detalhes manda `?editar=<id>` quando o gestor clica em "Editar projeto".
+  // A página de detalhes manda `?editar=<id>&voltar=<id>` quando o gestor clica em "Editar projeto".
   const editarPendenteRef = useRef(searchParams.get("editar"));
+  const voltarParaRef = useRef(searchParams.get("voltar"));
 
   useEffect(() => {
     let ativo = true;
@@ -761,6 +762,18 @@ export default function ProjetosPage() {
     setEditingId(null);
     setErro("");
     setForm(formInicial());
+  }
+
+  // Volta para a página do projeto depois de salvar/cancelar uma edição aberta por ela.
+  function voltarAoProjeto() {
+    const destino = voltarParaRef.current;
+    voltarParaRef.current = null;
+    if (destino) navigate(`/projetos/${destino}`);
+  }
+
+  function cancelarEdicao() {
+    resetForm();
+    voltarAoProjeto();
   }
 
   function updateField(campo, valor) {
@@ -855,6 +868,14 @@ export default function ProjetosPage() {
       return;
     }
 
+    const tarefaSemPrazo = form.tarefas.find((tarefa) => !tarefa.prazo);
+    if (tarefaSemPrazo) {
+      setErro(
+        `Toda tarefa precisa de uma data limite. Preencha o prazo de "${tarefaSemPrazo.titulo || "tarefa sem título"}".`
+      );
+      return;
+    }
+
     const payload = {
       nome: form.nome,
       clienteId: form.clienteId,
@@ -866,6 +887,7 @@ export default function ProjetosPage() {
       docsConcluidos: form.docsConcluidos,
     };
 
+    const eraEdicao = Boolean(editingId);
     if (editingId) {
       const atualizado = await updatePedido(editingId, payload);
       setPedidos((prev) => prev.map((pedido) => (pedido.id === editingId ? atualizado : pedido)));
@@ -874,6 +896,7 @@ export default function ProjetosPage() {
       setPedidos((prev) => [...prev, novo]);
     }
     resetForm();
+    if (eraEdicao) voltarAoProjeto();
   }
 
   async function handleDelete(id) {
@@ -1287,7 +1310,7 @@ export default function ProjetosPage() {
 
       <ConfirmModal
         open={showConfirmCancel}
-        onConfirm={resetForm}
+        onConfirm={cancelarEdicao}
         onCancel={() => setShowConfirmCancel(false)}
       />
 

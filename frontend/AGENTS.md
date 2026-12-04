@@ -89,13 +89,15 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 - **Leitura:** gestor, sócio e colaborador veem **todos** os projetos do escritório (kanban e agenda sem filtro).
 - **Projetos:** criar, arrastar, avançar/concluir, cancelar e editar só para gestor. Sócio e colaborador só visualizam.
 - **Tarefas:** checkbox liberado para gestor e para colaborador **membro do projeto** (persistência imediata via `toggleTarefaPedido`); criar/remover tarefa é só do gestor. Sócio é somente leitura.
-- **Documentos e etapas:** na página de detalhe são somente leitura; só o gestor altera, pelo modal de edição.
+- **Documentos:** o checkbox fica disponível na página de detalhe para gestor (qualquer projeto) e colaborador **membro** (persistência imediata via `alternarDocumentoConcluido`); sócio é somente leitura. As **etapas** são somente leitura na página — o gestor altera pelo modal.
 - **Agenda:** mostra **início e término** de cada etapa (chips com prefixo `▸` = início; sem prefixo = prazo/término) e o resumo dos próximos 7 dias + prazos vencidos.
 
 ## Página de detalhe do projeto (04/12/2026)
 - Rota `/projetos/:id` (`src/pages/ProjetoDetalhePage.jsx`). Clicar no card/nome ou no olho do kanban (e das listas de concluídos/cancelados) abre a página.
 - Layout em duas colunas: progresso das 7 etapas (datas, etapa atual, concluída/vencida), tarefas, documentos dos órgãos; ao lado, equipe, órgãos e aviso de atraso.
-- **Somente leitura para todos**, exceto o checkbox das tarefas (gestor em qualquer projeto; colaborador membro). Gestor vê o botão **Editar projeto**, que volta para `/projetos?editar=<id>` e abre o modal de edição existente.
+- **Somente leitura para todos**, exceto os checkboxes de **tarefas** e **documentos** (gestor em qualquer projeto; colaborador membro). Sócio é somente leitura.
+- Gestor vê o botão **Editar projeto**, que vai para `/projetos?editar=<id>&voltar=<id>` e abre o modal existente. Ao **salvar** (ou cancelar), a navegação volta para a página do projeto.
+- **Toda tarefa exige data limite**: o formulário bloqueia o salvamento com mensagem clara se alguma tarefa estiver sem prazo. A página mostra "até dd/mm/aaaa" (ou "sem prazo" em dados antigos).
 
 ## Ajustes de leitura (04/12/2026 — 2ª rodada)
 - **Nomes na equipe:** a página de detalhe mostra os responsáveis/colaboradores completos para todos (é leitura). No modal, só o gestor seleciona.

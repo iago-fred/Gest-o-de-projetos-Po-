@@ -18,6 +18,7 @@ import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import {
   ETAPAS,
+  alternarDocumentoConcluido,
   listPedidos,
   toggleTarefaPedido,
 } from "../services/projetosService";
@@ -402,12 +403,19 @@ export default function ProjetoDetalhePage() {
   // Checkbox da tarefa: gestor em qualquer projeto; colaborador só nos projetos dele.
   // Sócio é somente leitura.
   const podeMarcarTarefa = podeEscreverNoPedido(user, pedido);
+  const podeMarcarDocumento = podeMarcarTarefa;
   const tarefasConcluidas = pedido.tarefas.filter((tarefa) => tarefa.concluida).length;
   const docsFeitos = docs.filter((doc) => pedido.docsConcluidos?.[doc.chave]).length;
 
   async function marcarTarefa(tarefa) {
     if (!podeMarcarTarefa) return;
     const atualizado = await toggleTarefaPedido(pedido.id, tarefa.id);
+    if (atualizado) setPedido(atualizado);
+  }
+
+  async function marcarDocumento(chave) {
+    if (!podeMarcarDocumento) return;
+    const atualizado = await alternarDocumentoConcluido(pedido.id, chave);
     if (atualizado) setPedido(atualizado);
   }
 
@@ -419,7 +427,7 @@ export default function ProjetoDetalhePage() {
           Voltar para projetos
         </Voltar>
         {gerenciar && (
-          <Button onClick={() => navigate(`/projetos?editar=${pedido.id}`)}>
+          <Button onClick={() => navigate(`/projetos?editar=${pedido.id}&voltar=${pedido.id}`)}>
             <Pencil size={ICONE.md} />
             Editar projeto
           </Button>
@@ -530,10 +538,12 @@ export default function ProjetoDetalhePage() {
                       )}
                     </Check>
                     <TarefaTexto $marcada={tarefa.concluida}>{tarefa.titulo}</TarefaTexto>
-                    {tarefa.prazo && (
+                    {tarefa.prazo ? (
                       <Datas $atrasada={!tarefa.concluida && prazoVencido(tarefa.prazo)}>
                         até {formatarData(tarefa.prazo)}
                       </Datas>
+                    ) : (
+                      <Datas $atrasada>sem prazo</Datas>
                     )}
                   </Tarefa>
                 ))}
@@ -566,17 +576,41 @@ export default function ProjetoDetalhePage() {
                     const feito = Boolean(pedido.docsConcluidos?.[chave]);
                     return (
                       <DocItem key={chave} $feito={feito}>
-                        {feito ? (
-                          <CheckCircle2 size={ICONE.sm} color="var(--success)" />
-                        ) : (
-                          <Circle size={ICONE.sm} color="#a9b2c4" />
-                        )}
+                        <Check
+                          type="button"
+                          $marcada={feito}
+                          disabled={!podeMarcarDocumento}
+                          onClick={() => marcarDocumento(chave)}
+                          aria-label={
+                            feito
+                              ? `Desmarcar documento ${documento}`
+                              : `Marcar documento ${documento}`
+                          }
+                          title={
+                            podeMarcarDocumento
+                              ? "Marcar/desmarcar"
+                              : "Só gestor ou colaborador do projeto"
+                          }
+                        >
+                          {feito ? (
+                            <CheckCircle2 size={ICONE.md} />
+                          ) : (
+                            <Circle size={ICONE.md} />
+                          )}
+                        </Check>
                         {documento}
                       </DocItem>
                     );
                   })}
                 </DocGrupo>
               ))
+            )}
+            {!podeMarcarDocumento && docs.length > 0 && (
+              <Aviso>
+                <AlertTriangle size={ICONE.sm} />
+                Você pode visualizar os documentos, mas só o gestor ou um membro do projeto pode
+                alterar o checkbox.
+              </Aviso>
             )}
           </Card>
         </Coluna>

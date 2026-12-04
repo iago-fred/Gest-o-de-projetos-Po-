@@ -49,8 +49,8 @@ const SEED = [
     orgaoIds: ["1"],
     etapaAtual: "iphan",
     tarefas: [
-      { id: "1-1", titulo: "Entrega intermediária IPHAN", concluida: false },
-      { id: "1-2", titulo: "Revisar memorial descritivo", concluida: true },
+      { id: "1-1", titulo: "Entrega intermediária IPHAN", prazo: "2026-12-10", concluida: false },
+      { id: "1-2", titulo: "Revisar memorial descritivo", prazo: "2026-11-15", concluida: true },
     ],
     etapas: {
       viabilidade: { inicio: "2026-09-01", fim: "2026-09-30", concluidoEm: "2026-09-28" },
@@ -71,8 +71,8 @@ const SEED = [
     orgaoIds: ["2"],
     etapaAtual: "executivo",
     tarefas: [
-      { id: "2-1", titulo: "Compatibilizar elétrica e hidráulica", concluida: false },
-      { id: "2-2", titulo: "Enviar ART ao cliente", concluida: true },
+      { id: "2-1", titulo: "Compatibilizar elétrica e hidráulica", prazo: "2027-01-20", concluida: false },
+      { id: "2-2", titulo: "Enviar ART ao cliente", prazo: "2026-12-15", concluida: true },
     ],
     etapas: {
       viabilidade: { inicio: "2026-06-01", fim: "2026-06-30", concluidoEm: "2026-06-27" },
