@@ -16,6 +16,13 @@ def test_cors_allows_vercel_production(client):
     assert r.headers["access-control-allow-origin"] == origin
 
 
+def test_cors_allows_vercel_alias(client):
+    origin = "https://gestaopoa.vercel.app"
+    r = _preflight(client, origin)
+    assert r.status_code == 200
+    assert r.headers["access-control-allow-origin"] == origin
+
+
 def test_cors_allows_vercel_preview(client):
     origin = "https://gestao-projetos-f8g9okiho-iago-fredericks-projects.vercel.app"
     r = _preflight(client, origin)
