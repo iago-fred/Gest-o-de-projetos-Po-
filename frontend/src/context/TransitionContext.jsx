@@ -9,9 +9,9 @@ export function TransitionProvider({ children }) {
   const [morph, setMorph] = useState(null);
   const [navRevelada, setNavRevelada] = useState(false);
 
-  const iniciarMorph = useCallback((origem) => {
+  const iniciarMorph = useCallback((origem, logoOrigem = null) => {
     setNavRevelada(false);
-    setMorph({ origem });
+    setMorph({ origem, logoOrigem });
   }, []);
 
   const revelarNav = useCallback(() => setNavRevelada(true), []);

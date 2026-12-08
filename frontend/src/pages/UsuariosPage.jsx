@@ -102,12 +102,46 @@ const CardActions = styled.div`
   gap: 6px;
 `;
 
+const Iniciais = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: var(--accent-soft);
+  color: var(--tinta);
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-right: 10px;
+`;
+
+function iniciaisDe(nome) {
+  return nome
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0].toUpperCase())
+    .join("");
+}
+
 const MetaList = styled.div`
   display: flex;
   flex-direction: column;
   gap: 6px;
   font-size: 0.86rem;
   color: var(--text-secondary);
+`;
+
+const MetaItem = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--azul);
+  }
 `;
 
 const NivelBadge = styled.span`
@@ -401,7 +435,12 @@ export default function UsuariosPage() {
           {usuarios.map((usuario) => (
             <Card
               key={usuario.id}
-              title={usuario.nome}
+              title={
+                <span>
+                  <Iniciais>{iniciaisDe(usuario.nome)}</Iniciais>
+                  {usuario.nome}
+                </span>
+              }
               subtitle={`@${usuario.username}`}
               action={
                 <CardActions>
@@ -428,8 +467,18 @@ export default function UsuariosPage() {
             >
               <NivelBadge>{getNivelLabel(usuario.nivel)}</NivelBadge>
               <MetaList>
-                {usuario.email && <span>E-mail: {usuario.email}</span>}
-                {usuario.telefone && <span>Telefone: {usuario.telefone}</span>}
+                {usuario.email && (
+                  <MetaItem>
+                    <Mail size={ICONE.xs} />
+                    {usuario.email}
+                  </MetaItem>
+                )}
+                {usuario.telefone && (
+                  <MetaItem>
+                    <Phone size={ICONE.xs} />
+                    {usuario.telefone}
+                  </MetaItem>
+                )}
               </MetaList>
             </Card>
           ))}

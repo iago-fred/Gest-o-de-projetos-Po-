@@ -42,7 +42,7 @@ export default function LoginMorph() {
     const origem = morph.origem || nav.getBoundingClientRect();
     const destino = nav.getBoundingClientRect();
     const navLogo = document.querySelector("[data-nav-logo]");
-    const logoInicio = logoRef.current?.getBoundingClientRect();
+    const logoInicio = morph.logoOrigem || logoRef.current?.getBoundingClientRect();
     const logoFim = navLogo?.getBoundingClientRect();
 
     // Primeiro frame: exatamente em cima do painel do login.

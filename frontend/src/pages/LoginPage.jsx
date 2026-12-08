@@ -158,6 +158,7 @@ export default function LoginPage() {
   const { validarLogin, iniciarSessao } = useAuth();
   const { iniciarMorph } = useTransicao();
   const panelRef = useRef(null);
+  const logoRef = useRef(null);
   const [usuario, setUsuario] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -183,12 +184,23 @@ export default function LoginPage() {
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (podeAnimar) {
-      iniciarMorph({
-        left: painel.left,
-        top: painel.top,
-        width: painel.width,
-        height: painel.height,
-      });
+      const logoRect = logoRef.current?.getBoundingClientRect();
+      iniciarMorph(
+        {
+          left: painel.left,
+          top: painel.top,
+          width: painel.width,
+          height: painel.height,
+        },
+        logoRect
+          ? {
+              left: logoRect.left,
+              top: logoRect.top,
+              width: logoRect.width,
+              height: logoRect.height,
+            }
+          : null
+      );
     }
 
     iniciarSessao(resultado.sessao);
@@ -200,7 +212,7 @@ export default function LoginPage() {
         <InteractiveLines targetRef={panelRef} lineCount={14} />
         <LeftContent>
           <Brand>
-            <Logo src={logo} alt="poã arquitetura" />
+            <Logo ref={logoRef} src={logo} alt="poã arquitetura" />
             <BrandTag>Gestão de projetos</BrandTag>
           </Brand>
 

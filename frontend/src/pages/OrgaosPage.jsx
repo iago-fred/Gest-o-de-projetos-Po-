@@ -79,9 +79,14 @@ const DocList = styled.ul`
   li {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 0.88rem;
+    gap: 6px;
+    font-size: 0.86rem;
     color: var(--text-secondary);
+
+    svg {
+      flex-shrink: 0;
+      color: var(--azul);
+    }
   }
 `;
 
@@ -90,6 +95,29 @@ const CardActions = styled.div`
   align-items: center;
   gap: 6px;
 `;
+
+const Iniciais = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: var(--accent-soft);
+  color: var(--tinta);
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-right: 10px;
+`;
+
+function iniciaisDe(nome) {
+  return nome
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0].toUpperCase())
+    .join("");
+}
 
 export default function OrgaosPage() {
   const [orgaos, setOrgaos] = useState([]);
@@ -303,7 +331,12 @@ export default function OrgaosPage() {
           {orgaos.map((orgao) => (
             <Card
               key={orgao.id}
-              title={orgao.nome}
+              title={
+                <span>
+                  <Iniciais>{iniciaisDe(orgao.nome)}</Iniciais>
+                  {orgao.nome}
+                </span>
+              }
               subtitle={`${orgao.documentos.length} documento(s) necessário(s)`}
               action={
                 <CardActions>
@@ -331,7 +364,7 @@ export default function OrgaosPage() {
               <DocList>
                 {orgao.documentos.map((doc, idx) => (
                   <li key={idx}>
-                    <FileText size={ICONE.sm} />
+                    <FileText size={ICONE.xs} />
                     <span>{doc}</span>
                   </li>
                 ))}
