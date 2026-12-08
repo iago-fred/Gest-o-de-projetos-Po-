@@ -36,7 +36,7 @@ import {
   updateEvento,
 } from "../services/agendaService";
 import { formatarData, hojeISO, prazoVencido } from "../utils/datas";
-import { podeGerenciar } from "../utils/permissoes";
+import { participaDoPedido, podeGerenciar } from "../utils/permissoes";
 import { ICONE } from "../styles/designTokens";
 
 const DIAS_SEMANA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
@@ -463,6 +463,7 @@ function formEventoInicial(data = hojeISO()) {
 export default function AgendaPage() {
   const { user } = useAuth();
   const gerenciar = podeGerenciar(user);
+  const restrito = user?.role === "colaborador";
   const [pedidos, setPedidos] = useState([]);
   const [contatos, setContatos] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
@@ -485,7 +486,8 @@ export default function AgendaPage() {
 
   useEffect(() => {
     let ativo = true;
-    Promise.all([listPedidos(), listContatos(), listUsuarios(), listEventos()])
+    const usuariosPromise = gerenciar ? listUsuarios() : Promise.resolve([]);
+    Promise.all([listPedidos(), listContatos(), usuariosPromise, listEventos()])
       .then(([listaPedidos, listaContatos, listaUsuarios, listaEventos]) => {
         if (!ativo) return;
         setPedidos(listaPedidos);
@@ -502,7 +504,14 @@ export default function AgendaPage() {
     return () => {
       ativo = false;
     };
-  }, [tentativa]);
+  }, [tentativa, gerenciar]);
+
+  // Colaborador só vê prazos dos projetos em que está envolvido.
+  const pedidosVisiveis = useMemo(
+    () =>
+      restrito ? pedidos.filter((pedido) => participaDoPedido(user, pedido)) : pedidos,
+    [pedidos, restrito, user]
+  );
   function recarregar() {
     setCarregando(true);
     setErroCarregar("");
@@ -513,7 +522,7 @@ export default function AgendaPage() {
   // Cada etapa de cada pedido gera um evento de PRAZO (data de término).
   const eventos = useMemo(() => {
     const lista = [];
-    pedidos.forEach((pedido) => {
+    pedidosVisiveis.forEach((pedido) => {
       if (pedido.concluidoEm || pedido.canceladoEm) return; // concluído/cancelado não tem prazo pendente
       const cliente = contatos.find((contato) => contato.id === pedido.clienteId);
       ETAPAS.forEach((etapa) => {
@@ -558,7 +567,7 @@ export default function AgendaPage() {
       });
     });
     return lista;
-  }, [pedidos, contatos, eventosEquipe]);
+  }, [pedidosVisiveis, contatos, eventosEquipe]);
 
   const porDia = useMemo(() => {
     const mapa = new Map();
@@ -773,6 +782,7 @@ export default function AgendaPage() {
           <LegendaItem $cor="var(--danger-soft)">Prazo vencido</LegendaItem>
           <LegendaItem $cor="var(--success-soft)">Etapa concluída</LegendaItem>
           <span>▸ início da etapa · sem prefixo = prazo (término)</span>
+          {restrito && <span>Filtrado pelos seus projetos e compromissos.</span>}
         </Legenda>
       </Card>
 

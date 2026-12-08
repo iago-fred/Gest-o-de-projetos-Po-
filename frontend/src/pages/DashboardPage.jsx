@@ -23,7 +23,7 @@ import { listUsuarios } from "../services/usuariosService";
 import { listEventos } from "../services/agendaService";
 import { diferencaEmDias, hojeISO, prazoVencido } from "../utils/datas";
 import { mensagemDeErro } from "../utils/erros";
-import { podeGerenciar } from "../utils/permissoes";
+import { participaDoPedido, podeGerenciar } from "../utils/permissoes";
 import { ICONE } from "../styles/designTokens";
 
 const PageStack = styled.div`
@@ -543,6 +543,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const gerenciar = podeGerenciar(user);
+  const restrito = user?.role === "colaborador";
   const hoje = hojeISO();
 
   const [pedidos, setPedidos] = useState([]);
@@ -580,13 +581,24 @@ export default function DashboardPage() {
     setTentativa((valor) => valor + 1);
   }
 
+  // Colaborador só entra nos indicadores com os projetos em que participa.
+  const pedidosVisiveis = useMemo(
+    () =>
+      restrito ? pedidos.filter((pedido) => participaDoPedido(user, pedido)) : pedidos,
+    [pedidos, restrito, user]
+  );
+
   const dados = useMemo(() => {
     const clientesPorId = Object.fromEntries(
       contatos.map((contato) => [contato.id, contato.nome])
     );
-    const ativos = pedidos.filter((pedido) => !pedido.concluidoEm && !pedido.canceladoEm);
-    const concluidos = pedidos.filter((pedido) => pedido.concluidoEm);
-    const cancelados = pedidos.filter((pedido) => pedido.canceladoEm && !pedido.concluidoEm);
+    const ativos = pedidosVisiveis.filter(
+      (pedido) => !pedido.concluidoEm && !pedido.canceladoEm
+    );
+    const concluidos = pedidosVisiveis.filter((pedido) => pedido.concluidoEm);
+    const cancelados = pedidosVisiveis.filter(
+      (pedido) => pedido.canceladoEm && !pedido.concluidoEm
+    );
 
     const atrasados = ativos.filter((pedido) => {
       const prazo = pedido.etapas[pedido.etapaAtual];
@@ -670,7 +682,10 @@ export default function DashboardPage() {
         `${a.data}${a.horaInicio || ""}`.localeCompare(`${b.data}${b.horaInicio || ""}`)
       );
 
-    const equipe = usuarios
+    const usuariosVisiveis =
+      restrito && user ? usuarios.filter((pessoa) => pessoa.id === user.id) : usuarios;
+
+    const equipe = usuariosVisiveis
       .map((pessoa) => {
         const meus = ativos.filter(
           (pedido) =>
@@ -705,7 +720,7 @@ export default function DashboardPage() {
       eventosSemana,
       equipe,
     };
-  }, [pedidos, contatos, eventos, usuarios, hoje]);
+  }, [pedidosVisiveis, contatos, eventos, usuarios, hoje, restrito, user]);
 
   const primeiroNome = (user?.name || "").split(" ")[0] || "olá";
   const dataLonga = new Date().toLocaleDateString("pt-BR", {
@@ -919,8 +934,12 @@ export default function DashboardPage() {
           </Card>
 
           <Card
-            title="Agenda da equipe"
-            subtitle="Compromissos dos próximos 7 dias"
+            title={restrito ? "Minha agenda" : "Agenda da equipe"}
+            subtitle={
+              restrito
+                ? "Seus compromissos dos próximos 7 dias"
+                : "Compromissos dos próximos 7 dias"
+            }
             action={
               <VerTudo variant="ghost" size="sm" onClick={() => navigate("/agenda")}>
                 Abrir
@@ -954,36 +973,45 @@ export default function DashboardPage() {
             )}
           </Card>
 
-          <Card title="Carga da equipe" subtitle="Projetos ativos por pessoa">
-            {dados.equipe.length === 0 ? (
-              <Vazio>Nenhum projeto ativo com responsável ou colaborador definido.</Vazio>
-            ) : (
-              <ul style={{ listStyle: "none" }}>
-                {dados.equipe.map((pessoa) => (
-                  <EquipeLinha key={pessoa.id}>
-                    <Avatar>{iniciaisDe(pessoa.nome)}</Avatar>
-                    <EquipeInfo>
-                      <strong>{pessoa.nome}</strong>
-                      <small>
-                        {pessoa.projetos} projeto(s)
-                        {pessoa.atrasados > 0 ? ` · ${pessoa.atrasados} atrasado(s)` : ""}
-                      </small>
-                    </EquipeInfo>
-                    <Etiqueta $tom={pessoa.atrasados > 0 ? "atraso" : "neutro"}>
-                      {pessoa.projetos}
-                    </Etiqueta>
-                  </EquipeLinha>
-                ))}
-              </ul>
-            )}
-          </Card>
+          {!restrito && (
+            <Card title="Carga da equipe" subtitle="Projetos ativos por pessoa">
+              {dados.equipe.length === 0 ? (
+                <Vazio>Nenhum projeto ativo com responsável ou colaborador definido.</Vazio>
+              ) : (
+                <ul style={{ listStyle: "none" }}>
+                  {dados.equipe.map((pessoa) => (
+                    <EquipeLinha key={pessoa.id}>
+                      <Avatar>{iniciaisDe(pessoa.nome)}</Avatar>
+                      <EquipeInfo>
+                        <strong>{pessoa.nome}</strong>
+                        <small>
+                          {pessoa.projetos} projeto(s)
+                          {pessoa.atrasados > 0 ? ` · ${pessoa.atrasados} atrasado(s)` : ""}
+                        </small>
+                      </EquipeInfo>
+                      <Etiqueta $tom={pessoa.atrasados > 0 ? "atraso" : "neutro"}>
+                        {pessoa.projetos}
+                      </Etiqueta>
+                    </EquipeLinha>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
         </Coluna>
       </Grade>
 
       {dados.ativos.length === 0 && (
-        <Card title="Comece por aqui" subtitle="Ainda não há projetos ativos">
+        <Card
+          title="Comece por aqui"
+          subtitle={
+            restrito ? "Você ainda não participa de projetos ativos" : "Ainda não há projetos ativos"
+          }
+        >
           <Vazio>
-            Crie o primeiro projeto para acompanhar etapas, prazos e a equipe no dashboard.
+            {restrito
+              ? "Quando você for incluído em um projeto, os prazos e indicadores aparecem aqui."
+              : "Crie o primeiro projeto para acompanhar etapas, prazos e a equipe no dashboard."}
           </Vazio>
           <div>
             <Button onClick={() => navigate(gerenciar ? "/projetos?novo=1" : "/projetos")}>
