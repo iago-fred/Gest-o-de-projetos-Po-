@@ -6,6 +6,8 @@ import Card from "../components/ui/Card";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
+import { ErrorState, PageSkeleton } from "../components/ui/Feedback";
+import { mensagemDeErro } from "../utils/erros";
 import { ICONE } from "../styles/designTokens";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -132,6 +134,9 @@ export default function UsuariosPage() {
   const { user: usuarioLogado, logout } = useAuth();
   const [usuarios, setUsuarios] = useState([]);
   const [erro, setErro] = useState("");
+  const [carregando, setCarregando] = useState(true);
+  const [erroCarregar, setErroCarregar] = useState("");
+  const [tentativa, setTentativa] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [showConfirmCancel, setShowConfirmCancel] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -139,8 +144,27 @@ export default function UsuariosPage() {
   const [form, setForm] = useState(INITIAL_FORM);
 
   useEffect(() => {
-    listUsuarios().then(setUsuarios);
-  }, []);
+    let ativo = true;
+    listUsuarios()
+      .then((lista) => {
+        if (ativo) setUsuarios(lista);
+      })
+      .catch((falha) => {
+        if (ativo) setErroCarregar(mensagemDeErro(falha, "Não foi possível carregar os usuários."));
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [tentativa]);
+  function recarregar() {
+    setCarregando(true);
+    setErroCarregar("");
+    setTentativa((valor) => valor + 1);
+  }
+
 
   function updateField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -227,6 +251,29 @@ export default function UsuariosPage() {
 
   function getNivelLabel(nivel) {
     return NIVEIS.find((n) => n.value === nivel)?.label || nivel;
+  }
+
+  if (carregando) {
+    return (
+      <PageStack>
+        <Card title="Usuários" subtitle="Carregando a equipe do escritório…">
+          <PageSkeleton cards={3} />
+        </Card>
+      </PageStack>
+    );
+  }
+
+  if (erroCarregar) {
+    return (
+      <PageStack>
+        <Card title="Usuários" subtitle="Não deu para abrir a lista">
+          <ErrorState
+            description={erroCarregar}
+            onRetry={recarregar}
+          />
+        </Card>
+      </PageStack>
+    );
   }
 
   return (

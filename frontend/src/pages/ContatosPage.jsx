@@ -6,6 +6,8 @@ import Card from "../components/ui/Card";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
+import { ErrorState, PageSkeleton } from "../components/ui/Feedback";
+import { mensagemDeErro } from "../utils/erros";
 import { ICONE } from "../styles/designTokens";
 import {
   createContato,
@@ -100,6 +102,9 @@ function iniciaisDe(nome) {
 
 export default function ContatosPage() {
   const [contatos, setContatos] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erroCarregar, setErroCarregar] = useState("");
+  const [tentativa, setTentativa] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [showConfirmCancel, setShowConfirmCancel] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -107,8 +112,27 @@ export default function ContatosPage() {
   const [form, setForm] = useState(INITIAL_FORM);
 
   useEffect(() => {
-    listContatos().then(setContatos);
-  }, []);
+    let ativo = true;
+    listContatos()
+      .then((lista) => {
+        if (ativo) setContatos(lista);
+      })
+      .catch((falha) => {
+        if (ativo) setErroCarregar(mensagemDeErro(falha, "Não foi possível carregar os contatos."));
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [tentativa]);
+  function recarregar() {
+    setCarregando(true);
+    setErroCarregar("");
+    setTentativa((valor) => valor + 1);
+  }
+
 
   function updateField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -160,6 +184,29 @@ export default function ContatosPage() {
       setContatos((prev) => [...prev, novo]);
     }
     resetForm();
+  }
+
+  if (carregando) {
+    return (
+      <PageStack>
+        <Card title="Contatos" subtitle="Carregando os clientes do escritório…">
+          <PageSkeleton cards={3} />
+        </Card>
+      </PageStack>
+    );
+  }
+
+  if (erroCarregar) {
+    return (
+      <PageStack>
+        <Card title="Contatos" subtitle="Não deu para abrir a lista">
+          <ErrorState
+            description={erroCarregar}
+            onRetry={recarregar}
+          />
+        </Card>
+      </PageStack>
+    );
   }
 
   return (

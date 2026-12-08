@@ -4,6 +4,7 @@ import styled from "styled-components";
 import {
   AlertTriangle,
   Ban,
+  Calculator,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
@@ -24,6 +25,12 @@ import Input from "../components/ui/Input";
 import IconButton from "../components/ui/IconButton";
 import Modal from "../components/ui/Modal";
 import {
+  ErrorState,
+  InlineError,
+  PageSkeleton,
+} from "../components/ui/Feedback";
+import { mensagemDeErro } from "../utils/erros";
+import {
   ETAPAS,
   alternarDocumentoConcluido,
   alternarEtapaConcluida,
@@ -41,9 +48,11 @@ import { listContatos } from "../services/contatosService";
 import { listUsuarios } from "../services/usuariosService";
 import { listOrgaos } from "../services/orgaosService";
 import {
+  blocosDePrazo,
   diferencaEmDias,
   formatarData,
   hojeISO,
+  prazosAteDataFinal,
   prazoVencido,
   somarDias,
 } from "../utils/datas";
@@ -603,19 +612,138 @@ const PrazoRow = styled.div`
   }
 `;
 
+const ModoTabs = styled.div`
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  align-self: flex-start;
+`;
+
+const ModoTab = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+
+  ${({ $ativo }) =>
+    $ativo &&
+    `
+    background-color: #ffffff;
+    color: var(--azul);
+    box-shadow: var(--shadow-sm);
+  `}
+`;
+
+const ConfigGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  align-items: end;
+`;
+
+const Segmentado = styled.div`
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+`;
+
+const Segmento = styled.button`
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+
+  ${({ $ativo }) =>
+    $ativo &&
+    `
+    background-color: #ffffff;
+    color: var(--azul);
+    box-shadow: var(--shadow-sm);
+  `}
+`;
+
+const DiasGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+`;
+
+const DiasCampo = styled.label`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+
+  input {
+    padding: 8px 10px;
+    border: 1px solid #c9c4b4;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.86rem;
+    color: var(--text-primary);
+    background-color: #ffffff;
+    width: 100%;
+
+    &:focus {
+      border-color: var(--azul);
+      outline: 2px solid rgba(14, 65, 148, 0.15);
+    }
+  }
+`;
+
+const Previa = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-app);
+  border: 1px dashed var(--border-color);
+`;
+
+const PreviaLinha = styled.div`
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+
+  strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  span:last-child {
+    text-align: right;
+  }
+`;
+
+const Dica = styled.small`
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+`;
+
 const FormActions = styled.div`
   display: flex;
   justify-content: flex-end;
   gap: 10px;
   padding-top: 4px;
-`;
-
-const Erro = styled.p`
-  font-size: 0.82rem;
-  color: var(--danger);
-  background-color: var(--danger-soft);
-  padding: 10px 12px;
-  border-radius: 8px;
 `;
 
 const Resumo = styled.div`
@@ -651,6 +779,41 @@ function iniciaisDe(nome) {
     .join("");
 }
 
+function diasEntreDatas(inicio, fim) {
+  if (!inicio || !fim || fim < inicio) return "";
+  return String(diferencaEmDias(fim, inicio) + 1);
+}
+
+function configDePrazos(prazosEtapas) {
+  const dias = {};
+  ETAPAS.forEach((etapa) => {
+    const prazo = prazosEtapas?.[etapa.id] || {};
+    dias[etapa.id] = diasEntreDatas(prazo.inicio, prazo.fim) || "30";
+  });
+  const primeira = ETAPAS[0].id;
+  const ultima = ETAPAS[ETAPAS.length - 1].id;
+  return {
+    modo: "datas", // "datas" | "dias"
+    base: prazosEtapas?.[primeira]?.inicio || hojeISO(),
+    tipoDia: "corridos", // "corridos" | "uteis"
+    alvo: "etapas", // "etapas" | "final"
+    dataFinal: prazosEtapas?.[ultima]?.fim || "",
+    dias,
+  };
+}
+
+// Calcula as datas de todas as etapas no modo "por dias".
+function calcularBlocosPorDias(config) {
+  if (!config || config.modo !== "dias") return null;
+  const quantidades = ETAPAS.map((etapa) => Number(config.dias?.[etapa.id]) || 1);
+  if (config.alvo === "final") {
+    if (!config.dataFinal || !config.base) return null;
+    return prazosAteDataFinal(config.base, config.dataFinal, quantidades, config.tipoDia);
+  }
+  if (!config.base) return null;
+  return blocosDePrazo(config.base, quantidades, config.tipoDia);
+}
+
 function formInicial() {
   const prazosEtapas = {};
   ETAPAS.forEach((etapa, indice) => {
@@ -667,6 +830,7 @@ function formInicial() {
     orgaoIds: [],
     tarefas: [],
     prazosEtapas,
+    prazoConfig: configDePrazos(prazosEtapas),
     docsConcluidos: {},
   };
 }
@@ -685,6 +849,7 @@ function formDoPedido(pedido) {
     orgaoIds: [...pedido.orgaoIds],
     tarefas: pedido.tarefas.map((tarefa) => ({ ...tarefa })),
     prazosEtapas,
+    prazoConfig: configDePrazos(prazosEtapas),
     docsConcluidos: { ...(pedido.docsConcluidos || {}) },
   };
 }
@@ -708,6 +873,9 @@ export default function ProjetosPage() {
   const [concluirTarget, setConcluirTarget] = useState(null);
   const [cancelarTarget, setCancelarTarget] = useState(null);
   const [arrastandoId, setArrastandoId] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erroCarregar, setErroCarregar] = useState("");
+  const [tentativa, setTentativa] = useState(0);
   const arrastandoRef = useRef(null);
 
   // A página de detalhes manda `?editar=<id>&voltar=<id>` quando o gestor clica em "Editar projeto".
@@ -716,8 +884,8 @@ export default function ProjetosPage() {
 
   useEffect(() => {
     let ativo = true;
-    Promise.all([listPedidos(), listContatos(), listUsuarios(), listOrgaos()]).then(
-      ([listaPedidos, listaContatos, listaUsuarios, listaOrgaos]) => {
+    Promise.all([listPedidos(), listContatos(), listUsuarios(), listOrgaos()])
+      .then(([listaPedidos, listaContatos, listaUsuarios, listaOrgaos]) => {
         if (!ativo) return;
         setPedidos(listaPedidos);
         setContatos(listaContatos);
@@ -725,22 +893,34 @@ export default function ProjetosPage() {
         setOrgaos(listaOrgaos);
 
         const alvo = editarPendenteRef.current;
-        if (!alvo) return;
-        editarPendenteRef.current = null;
-        const pedido = listaPedidos.find((item) => item.id === alvo);
-        if (pedido && gerenciar) {
-          setEditingId(pedido.id);
-          setForm(formDoPedido(pedido));
-          setErro("");
-          setShowForm(true);
+        if (alvo) {
+          editarPendenteRef.current = null;
+          const pedido = listaPedidos.find((item) => item.id === alvo);
+          if (pedido && gerenciar) {
+            setEditingId(pedido.id);
+            setForm(formDoPedido(pedido));
+            setErro("");
+            setShowForm(true);
+          }
+          setSearchParams({}, { replace: true });
         }
-        setSearchParams({}, { replace: true });
-      }
-    );
+      })
+      .catch((falha) => {
+        if (ativo) setErroCarregar(mensagemDeErro(falha, "Não foi possível carregar os projetos."));
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
     return () => {
       ativo = false;
     };
-  }, [gerenciar, setSearchParams]);
+  }, [gerenciar, setSearchParams, tentativa]);
+
+  function recarregar() {
+    setCarregando(true);
+    setErroCarregar("");
+    setTentativa((valor) => valor + 1);
+  }
 
   function nomeCliente(id) {
     const contato = contatos.find((item) => item.id === id);
@@ -790,6 +970,42 @@ export default function ProjetosPage() {
         [etapaId]: { ...prev.prazosEtapas[etapaId], [campo]: valor },
       },
     }));
+  }
+
+  // Atualiza a configuração de prazos e, no modo "por dias", recalcula as datas na hora.
+  function aplicarConfigPrazo(prev, prazoConfig) {
+    if (prazoConfig.modo !== "dias") return { ...prev, prazoConfig };
+    const blocos = calcularBlocosPorDias(prazoConfig);
+    if (!blocos) return { ...prev, prazoConfig };
+    const prazosEtapas = { ...prev.prazosEtapas };
+    ETAPAS.forEach((etapa, indice) => {
+      prazosEtapas[etapa.id] = {
+        inicio: blocos[indice].inicio,
+        fim: blocos[indice].fim,
+      };
+    });
+    return { ...prev, prazoConfig, prazosEtapas };
+  }
+
+  function updatePrazoConfig(campo, valor) {
+    setForm((prev) =>
+      aplicarConfigPrazo(prev, {
+        ...prev.prazoConfig,
+        [campo]: valor,
+        ...(campo === "alvo" && valor === "final" && !prev.prazoConfig.dataFinal
+          ? { dataFinal: prev.prazosEtapas[ETAPAS[ETAPAS.length - 1].id]?.fim || "" }
+          : {}),
+      })
+    );
+  }
+
+  function updateDiasEtapa(etapaId, valor) {
+    setForm((prev) =>
+      aplicarConfigPrazo(prev, {
+        ...prev.prazoConfig,
+        dias: { ...prev.prazoConfig.dias, [etapaId]: valor },
+      })
+    );
   }
 
   function adicionarTarefa() {
@@ -859,6 +1075,19 @@ export default function ProjetosPage() {
     if (!form.clienteId) {
       setErro("Selecione o cliente (cadastre um contato primeiro, se a lista estiver vazia).");
       return;
+    }
+
+    if (form.prazoConfig.modo === "dias") {
+      if (!form.prazoConfig.base) {
+        setErro("Informe a data-base dos prazos (início da primeira etapa).");
+        return;
+      }
+      if (form.prazoConfig.alvo === "final" && !calcularBlocosPorDias(form.prazoConfig)) {
+        setErro(
+          "A data final do projeto precisa ser depois da data-base e ter dias suficientes para todas as etapas."
+        );
+        return;
+      }
     }
 
     const prazoInvalido = ETAPAS.find((etapa) => {
@@ -1018,6 +1247,29 @@ export default function ProjetosPage() {
   const pedidoEmEdicao = editingId ? pedidos.find((pedido) => pedido.id === editingId) : null;
   const orgaosSelecionados = orgaos.filter((orgao) => form.orgaoIds.includes(orgao.id));
 
+  if (carregando) {
+    return (
+      <PageStack>
+        <Card title="Projetos" subtitle="Carregando o kanban e os cadastros…">
+          <PageSkeleton cards={4} rows={3} />
+        </Card>
+      </PageStack>
+    );
+  }
+
+  if (erroCarregar) {
+    return (
+      <PageStack>
+        <Card title="Projetos" subtitle="Não deu para abrir o kanban">
+          <ErrorState
+            description={erroCarregar}
+            onRetry={recarregar}
+          />
+        </Card>
+      </PageStack>
+    );
+  }
+
   return (
     <PageStack>
       <Card
@@ -1064,7 +1316,7 @@ export default function ProjetosPage() {
         maxWidth="820px"
       >
         <Form onSubmit={handleSubmit}>
-          {erro && <Erro>{erro}</Erro>}
+          {erro && <InlineError>{erro}</InlineError>}
 
           <Section>
             <legend>Progresso das etapas</legend>
@@ -1273,29 +1525,166 @@ export default function ProjetosPage() {
           {gerenciar && (
             <Section>
               <legend>Prazos por etapa</legend>
-              <PrazosTable>
-                {ETAPAS.map((etapa) => (
-                  <PrazoRow key={etapa.id}>
-                    <strong>{etapa.nome}</strong>
-                    <DateInput
-                      type="date"
-                      aria-label={`Início de ${etapa.nome}`}
-                      value={form.prazosEtapas[etapa.id]?.inicio || ""}
-                      onChange={(e) => updatePrazo(etapa.id, "inicio", e.target.value)}
-                      disabled={!gerenciar}
-                      required
-                    />
-                    <DateInput
-                      type="date"
-                      aria-label={`Término de ${etapa.nome}`}
-                      value={form.prazosEtapas[etapa.id]?.fim || ""}
-                      onChange={(e) => updatePrazo(etapa.id, "fim", e.target.value)}
-                      disabled={!gerenciar}
-                      required
-                    />
-                  </PrazoRow>
-                ))}
-              </PrazosTable>
+              <ModoTabs role="tablist" aria-label="Forma de definir os prazos">
+                <ModoTab
+                  type="button"
+                  role="tab"
+                  aria-selected={form.prazoConfig.modo === "datas"}
+                  $ativo={form.prazoConfig.modo === "datas"}
+                  onClick={() => updatePrazoConfig("modo", "datas")}
+                >
+                  <CalendarDays size={ICONE.sm} />
+                  Por data
+                </ModoTab>
+                <ModoTab
+                  type="button"
+                  role="tab"
+                  aria-selected={form.prazoConfig.modo === "dias"}
+                  $ativo={form.prazoConfig.modo === "dias"}
+                  onClick={() => updatePrazoConfig("modo", "dias")}
+                >
+                  <Calculator size={ICONE.sm} />
+                  Por dias
+                </ModoTab>
+              </ModoTabs>
+
+              {form.prazoConfig.modo === "datas" ? (
+                <PrazosTable>
+                  {ETAPAS.map((etapa) => (
+                    <PrazoRow key={etapa.id}>
+                      <strong>{etapa.nome}</strong>
+                      <DateInput
+                        type="date"
+                        aria-label={`Início de ${etapa.nome}`}
+                        value={form.prazosEtapas[etapa.id]?.inicio || ""}
+                        onChange={(e) => updatePrazo(etapa.id, "inicio", e.target.value)}
+                        disabled={!gerenciar}
+                        required
+                      />
+                      <DateInput
+                        type="date"
+                        aria-label={`Término de ${etapa.nome}`}
+                        value={form.prazosEtapas[etapa.id]?.fim || ""}
+                        onChange={(e) => updatePrazo(etapa.id, "fim", e.target.value)}
+                        disabled={!gerenciar}
+                        required
+                      />
+                    </PrazoRow>
+                  ))}
+                </PrazosTable>
+              ) : (
+                <>
+                  <ConfigGrid>
+                    <Field>
+                      Data-base (início da 1ª etapa)
+                      <DateInput
+                        type="date"
+                        value={form.prazoConfig.base}
+                        onChange={(e) => updatePrazoConfig("base", e.target.value)}
+                      />
+                    </Field>
+                    <FieldBlock>
+                      <span>Contagem dos dias</span>
+                      <Segmentado>
+                        <Segmento
+                          type="button"
+                          $ativo={form.prazoConfig.tipoDia === "corridos"}
+                          onClick={() => updatePrazoConfig("tipoDia", "corridos")}
+                        >
+                          Corridos
+                        </Segmento>
+                        <Segmento
+                          type="button"
+                          $ativo={form.prazoConfig.tipoDia === "uteis"}
+                          onClick={() => updatePrazoConfig("tipoDia", "uteis")}
+                        >
+                          Úteis
+                        </Segmento>
+                      </Segmentado>
+                    </FieldBlock>
+                    <FieldBlock>
+                      <span>Definir</span>
+                      <Segmentado>
+                        <Segmento
+                          type="button"
+                          $ativo={form.prazoConfig.alvo === "etapas"}
+                          onClick={() => updatePrazoConfig("alvo", "etapas")}
+                        >
+                          Dias por etapa
+                        </Segmento>
+                        <Segmento
+                          type="button"
+                          $ativo={form.prazoConfig.alvo === "final"}
+                          onClick={() => updatePrazoConfig("alvo", "final")}
+                        >
+                          Data final
+                        </Segmento>
+                      </Segmentado>
+                    </FieldBlock>
+                    {form.prazoConfig.alvo === "final" && (
+                      <Field>
+                        Data final do projeto
+                        <DateInput
+                          type="date"
+                          value={form.prazoConfig.dataFinal}
+                          min={form.prazoConfig.base}
+                          onChange={(e) => updatePrazoConfig("dataFinal", e.target.value)}
+                        />
+                      </Field>
+                    )}
+                  </ConfigGrid>
+
+                  <DiasGrid>
+                    {ETAPAS.map((etapa) => (
+                      <DiasCampo key={etapa.id}>
+                        {etapa.nome}
+                        <input
+                          type="number"
+                          min="1"
+                          max="3650"
+                          inputMode="numeric"
+                          aria-label={`Dias da etapa ${etapa.nome}`}
+                          value={form.prazoConfig.dias[etapa.id] ?? ""}
+                          onChange={(e) => updateDiasEtapa(etapa.id, e.target.value)}
+                        />
+                      </DiasCampo>
+                    ))}
+                  </DiasGrid>
+
+                  <Dica>
+                    {form.prazoConfig.alvo === "final"
+                      ? "As etapas são distribuídas proporcionalmente aos dias informados e a última termina na data final escolhida."
+                      : "As datas de início e término são calculadas em sequência, uma etapa após a outra."}
+                  </Dica>
+
+                  <Previa>
+                    <PreviaLinha>
+                      <strong>Etapa</strong>
+                      <strong>Início</strong>
+                      <strong>Término</strong>
+                    </PreviaLinha>
+                    {ETAPAS.map((etapa) => {
+                      const prazo = form.prazosEtapas[etapa.id] || {};
+                      return (
+                        <PreviaLinha key={etapa.id}>
+                          <span>{etapa.nome}</span>
+                          <span>{formatarData(prazo.inicio)}</span>
+                          <span>{formatarData(prazo.fim)}</span>
+                        </PreviaLinha>
+                      );
+                    })}
+                  </Previa>
+
+                  {form.prazoConfig.alvo === "final" &&
+                    form.prazoConfig.dataFinal &&
+                    !calcularBlocosPorDias(form.prazoConfig) && (
+                      <Dica role="alert">
+                        A data final precisa ser depois da data-base e comportar pelo menos 1 dia
+                        para cada etapa.
+                      </Dica>
+                    )}
+                </>
+              )}
             </Section>
           )}
 

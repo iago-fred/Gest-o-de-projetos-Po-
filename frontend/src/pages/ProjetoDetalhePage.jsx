@@ -16,6 +16,8 @@ import {
 import { useAuth } from "../context/AuthContext";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
+import { ErrorState, LoadingState } from "../components/ui/Feedback";
+import { mensagemDeErro } from "../utils/erros";
 import {
   ETAPAS,
   alternarDocumentoConcluido,
@@ -334,23 +336,35 @@ export default function ProjetoDetalhePage() {
   const [usuarios, setUsuarios] = useState([]);
   const [orgaos, setOrgaos] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [erroCarregar, setErroCarregar] = useState("");
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     let ativo = true;
-    Promise.all([listPedidos(), listContatos(), listUsuarios(), listOrgaos()]).then(
-      ([listaPedidos, listaContatos, listaUsuarios, listaOrgaos]) => {
+    Promise.all([listPedidos(), listContatos(), listUsuarios(), listOrgaos()])
+      .then(([listaPedidos, listaContatos, listaUsuarios, listaOrgaos]) => {
         if (!ativo) return;
         setPedido(listaPedidos.find((item) => item.id === id) || null);
         setContatos(listaContatos);
         setUsuarios(listaUsuarios);
         setOrgaos(listaOrgaos);
-        setCarregando(false);
-      }
-    );
+      })
+      .catch((falha) => {
+        if (ativo) setErroCarregar(mensagemDeErro(falha, "Não foi possível carregar o projeto."));
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
     return () => {
       ativo = false;
     };
-  }, [id]);
+  }, [id, tentativa]);
+
+  function recarregar() {
+    setCarregando(true);
+    setErroCarregar("");
+    setTentativa((valor) => valor + 1);
+  }
 
   const cliente = useMemo(
     () => contatos.find((contato) => contato.id === pedido?.clienteId),
@@ -377,7 +391,28 @@ export default function ProjetoDetalhePage() {
   if (carregando) {
     return (
       <PageStack>
-        <Vazio>Carregando projeto…</Vazio>
+        <Card title="Projeto" subtitle="Carregando os detalhes…">
+          <LoadingState label="Buscando etapas, equipe e documentos…" />
+        </Card>
+      </PageStack>
+    );
+  }
+
+  if (erroCarregar) {
+    return (
+      <PageStack>
+        <TopBar>
+          <Voltar type="button" onClick={() => navigate("/projetos")}>
+            <ArrowLeft size={ICONE.sm} />
+            Voltar para projetos
+          </Voltar>
+        </TopBar>
+        <Card title="Não deu para abrir o projeto">
+          <ErrorState
+            description={erroCarregar}
+            onRetry={recarregar}
+          />
+        </Card>
       </PageStack>
     );
   }

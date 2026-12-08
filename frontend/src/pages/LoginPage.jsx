@@ -14,6 +14,7 @@ import Card from "../components/ui/Card";
 import Input from "../components/ui/Input";
 import InteractiveLines from "../components/layout/InteractiveLines";
 import { useAuth } from "../context/AuthContext";
+import { useTransicao } from "../context/TransitionContext";
 import { ICONE } from "../styles/designTokens";
 import logo from "../assets/logo.svg";
 
@@ -154,7 +155,8 @@ const FEATURES = [
 ];
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { validarLogin, iniciarSessao } = useAuth();
+  const { iniciarMorph } = useTransicao();
   const panelRef = useRef(null);
   const [usuario, setUsuario] = useState("");
   const [password, setPassword] = useState("");
@@ -165,11 +167,31 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
     setEntrando(true);
-    const resultado = await login(usuario, password);
+    const resultado = await validarLogin(usuario, password);
     if (!resultado.ok) {
       setError(resultado.error);
+      setEntrando(false);
+      return;
     }
-    setEntrando(false);
+
+    // Mede o painel azul antes dele sair da tela: a animação começa exatamente dele.
+    const painel = panelRef.current?.getBoundingClientRect();
+    const podeAnimar =
+      painel &&
+      painel.width > 40 &&
+      window.innerWidth > 768 &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (podeAnimar) {
+      iniciarMorph({
+        left: painel.left,
+        top: painel.top,
+        width: painel.width,
+        height: painel.height,
+      });
+    }
+
+    iniciarSessao(resultado.sessao);
   }
 
   return (

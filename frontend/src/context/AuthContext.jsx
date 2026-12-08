@@ -57,14 +57,15 @@ export function AuthProvider({ children }) {
     };
   }, [sessao?.token]);
 
-  async function login(usuario, password) {
+  // Valida as credenciais sem abrir a sessão (permite animar a entrada antes).
+  async function validarLogin(usuario, password) {
     try {
       const dados = await loginRequest(usuario.trim(), password);
       const usuarioLogado = normalizarUsuario(await meRequest(dados.access_token));
-      const nova = { token: dados.access_token, user: usuarioLogado };
-      setSessao(nova);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nova));
-      return { ok: true };
+      return {
+        ok: true,
+        sessao: { token: dados.access_token, user: usuarioLogado },
+      };
     } catch (erro) {
       return {
         ok: false,
@@ -76,13 +77,33 @@ export function AuthProvider({ children }) {
     }
   }
 
+  function iniciarSessao(nova) {
+    setSessao(nova);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nova));
+  }
+
+  async function login(usuario, password) {
+    const resultado = await validarLogin(usuario, password);
+    if (resultado.ok) iniciarSessao(resultado.sessao);
+    return { ok: resultado.ok, error: resultado.error };
+  }
+
   function logout() {
     setSessao(null);
     localStorage.removeItem(STORAGE_KEY);
   }
 
   return (
-    <AuthContext.Provider value={{ user: sessao?.user || null, token: sessao?.token || null, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user: sessao?.user || null,
+        token: sessao?.token || null,
+        login,
+        validarLogin,
+        iniciarSessao,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

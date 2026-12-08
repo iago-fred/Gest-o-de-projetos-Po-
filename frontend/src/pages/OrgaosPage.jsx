@@ -6,6 +6,8 @@ import Card from "../components/ui/Card";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
+import { ErrorState, PageSkeleton } from "../components/ui/Feedback";
+import { mensagemDeErro } from "../utils/erros";
 import { ICONE } from "../styles/designTokens";
 import {
   createOrgao,
@@ -91,6 +93,9 @@ const CardActions = styled.div`
 
 export default function OrgaosPage() {
   const [orgaos, setOrgaos] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erroCarregar, setErroCarregar] = useState("");
+  const [tentativa, setTentativa] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [showConfirmCancel, setShowConfirmCancel] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -99,8 +104,27 @@ export default function OrgaosPage() {
   const [documentos, setDocumentos] = useState([""]);
 
   useEffect(() => {
-    listOrgaos().then(setOrgaos);
-  }, []);
+    let ativo = true;
+    listOrgaos()
+      .then((lista) => {
+        if (ativo) setOrgaos(lista);
+      })
+      .catch((falha) => {
+        if (ativo) setErroCarregar(mensagemDeErro(falha, "Não foi possível carregar os órgãos."));
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [tentativa]);
+  function recarregar() {
+    setCarregando(true);
+    setErroCarregar("");
+    setTentativa((valor) => valor + 1);
+  }
+
 
   function handleAddDocumento() {
     setDocumentos((prev) => [...prev, ""]);
@@ -158,6 +182,29 @@ export default function OrgaosPage() {
     }
     resetForm();
   };
+
+  if (carregando) {
+    return (
+      <PageStack>
+        <Card title="Órgãos de Aprovação" subtitle="Carregando os órgãos e documentos…">
+          <PageSkeleton cards={3} />
+        </Card>
+      </PageStack>
+    );
+  }
+
+  if (erroCarregar) {
+    return (
+      <PageStack>
+        <Card title="Órgãos de Aprovação" subtitle="Não deu para abrir a lista">
+          <ErrorState
+            description={erroCarregar}
+            onRetry={recarregar}
+          />
+        </Card>
+      </PageStack>
+    );
+  }
 
   return (
     <PageStack>

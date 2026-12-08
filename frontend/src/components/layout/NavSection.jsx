@@ -11,6 +11,7 @@ import {
   UserCog,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useTransicao } from "../../context/TransitionContext";
 import { ICONE, ICONE_STROKE } from "../../styles/designTokens";
 import logo from "../../assets/logo.svg";
 import InteractiveLines from "./InteractiveLines";
@@ -26,6 +27,7 @@ const Section = styled.aside`
   flex-shrink: 0;
   overflow: hidden;
   padding: 20px 14px;
+  transition: opacity 0.18s ease;
 
   @media (max-width: 768px) {
     position: fixed;
@@ -253,16 +255,22 @@ const LogoutButton = styled.button`
 
 export default function NavSection() {
   const { user, logout } = useAuth();
+  const { navOculta } = useTransicao();
   const sectionRef = useRef(null);
 
   return (
-    <Section ref={sectionRef} aria-label="Navegação principal">
+    <Section
+      ref={sectionRef}
+      data-nav-root
+      aria-label="Navegação principal"
+      style={{ opacity: navOculta ? 0 : 1 }}
+    >
       <LinesWrapper>
         <InteractiveLines targetRef={sectionRef} />
       </LinesWrapper>
 
       <Content>
-        <Logo src={logo} alt="Poã" />
+        <Logo src={logo} alt="Poã" data-nav-logo />
         <MenuContainer>
           {NAV_ITEMS.filter((item) => !user || item.roles.includes(user.role)).map((item) => {
             const Icon = item.icon;

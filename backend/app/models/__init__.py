@@ -1,5 +1,6 @@
 """Importar todos os models aqui garante que o Alembic e o SQLAlchemy os registrem."""
 
+from app.models.agenda_event import AgendaEvent, agenda_event_participants
 from app.models.approval_body import ApprovalBody
 from app.models.base import Base
 from app.models.checklist import ChecklistItem
@@ -12,6 +13,7 @@ from app.models.user import User
 
 __all__ = [
     "STAGE_ORDER",
+    "AgendaEvent",
     "ApprovalBody",
     "Base",
     "ChecklistItem",
@@ -22,5 +24,6 @@ __all__ = [
     "Stage",
     "Task",
     "User",
+    "agenda_event_participants",
     "project_members",
 ]
