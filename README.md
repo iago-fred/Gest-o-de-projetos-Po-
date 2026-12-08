@@ -34,6 +34,47 @@ npm run dev
 
 Detalhes: [`frontend/AGENTS.md`](frontend/AGENTS.md).
 
+### Rodando sem Docker e sem PostgreSQL (SQLite)
+
+Para testar/localizar bugs rápido na própria máquina, o backend também roda com
+SQLite — não precisa instalar PostgreSQL nem subir container.
+
+**Backend** (Python 3.11+):
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+No `.env`, preencha `SECRET_KEY` e troque a linha do banco para:
+
+```env
+DATABASE_URL=sqlite+pysqlite:///./poa.db
+```
+
+Depois:
+
+```bash
+alembic upgrade head
+python -m app.cli.create_admin "Seu Nome" seu.usuario seu@email.com
+uvicorn app.main:app --reload --port 8090
+```
+
+**Frontend** (Node 20+), em outro terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Abra **http://localhost:5173**. O `frontend/.env.development` já aponta para a API
+em `http://127.0.0.1:8090`. Para começar do zero, apague `backend/poa.db` e rode
+`alembic upgrade head` de novo.
+
 > Estado atual: o frontend consome **100% da API** — login, usuários, contatos, órgãos,
 > projetos, etapas, tarefas e checklists de documentos. Não há mais dados mock/localStorage.
 
