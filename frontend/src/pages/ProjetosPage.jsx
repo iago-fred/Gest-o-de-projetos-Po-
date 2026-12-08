@@ -1657,7 +1657,7 @@ export default function ProjetosPage() {
                       : "As datas de início e término são calculadas em sequência, uma etapa após a outra."}
                   </Dica>
 
-                  <Previa>
+                  <Previa data-previa>
                     <PreviaLinha>
                       <strong>Etapa</strong>
                       <strong>Início</strong>
@@ -1666,7 +1666,7 @@ export default function ProjetosPage() {
                     {ETAPAS.map((etapa) => {
                       const prazo = form.prazosEtapas[etapa.id] || {};
                       return (
-                        <PreviaLinha key={etapa.id}>
+                        <PreviaLinha key={etapa.id} data-previa-linha>
                           <span>{etapa.nome}</span>
                           <span>{formatarData(prazo.inicio)}</span>
                           <span>{formatarData(prazo.fim)}</span>

@@ -551,6 +551,7 @@ export default function AgendaPage() {
     eventosEquipe.forEach((evento) => {
       lista.push({
         ...evento,
+        eventoId: evento.id,
         id: `ev-${evento.id}`,
         tipo: "evento",
         tipoOriginal: "evento",
@@ -657,7 +658,7 @@ export default function AgendaPage() {
     setSalvando(true);
     try {
       if (editando) {
-        const atualizado = await updateEvento(editando.id, formEvento);
+        const atualizado = await updateEvento(editando.eventoId, formEvento);
         setEventosEquipe((prev) =>
           prev.map((item) => (item.id === atualizado.id ? atualizado : item))
         );
@@ -679,8 +680,8 @@ export default function AgendaPage() {
   async function confirmarExclusao() {
     if (!excluirTarget) return;
     try {
-      await deleteEvento(excluirTarget.id);
-      setEventosEquipe((prev) => prev.filter((item) => item.id !== excluirTarget.id));
+      await deleteEvento(excluirTarget.eventoId);
+      setEventosEquipe((prev) => prev.filter((item) => item.id !== excluirTarget.eventoId));
       setExcluirTarget(null);
     } catch (falha) {
       setErroCarregar(mensagemDeErro(falha, "Não foi possível excluir o evento."));
