@@ -392,7 +392,8 @@ const ListaLinhaBotao = styled.button`
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   text-align: left;
 
   &:hover strong {
@@ -683,7 +684,7 @@ export default function DashboardPage() {
         return { ...pessoa, projetos: meus.length, atrasados: meusAtrasados.length };
       })
       .filter((pessoa) => pessoa.projetos > 0)
-      .sort((a, b) => b.projetos - a.projetos || a.name.localeCompare(b.name))
+      .sort((a, b) => b.projetos - a.projetos || a.nome.localeCompare(b.nome))
       .slice(0, 5);
 
     return {
@@ -960,9 +961,9 @@ export default function DashboardPage() {
               <ul style={{ listStyle: "none" }}>
                 {dados.equipe.map((pessoa) => (
                   <EquipeLinha key={pessoa.id}>
-                    <Avatar>{iniciaisDe(pessoa.name)}</Avatar>
+                    <Avatar>{iniciaisDe(pessoa.nome)}</Avatar>
                     <EquipeInfo>
-                      <strong>{pessoa.name}</strong>
+                      <strong>{pessoa.nome}</strong>
                       <small>
                         {pessoa.projetos} projeto(s)
                         {pessoa.atrasados > 0 ? ` · ${pessoa.atrasados} atrasado(s)` : ""}

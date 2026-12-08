@@ -45,12 +45,22 @@ const GlobalStyle = createGlobalStyle`
     padding: 0;
   }
 
+  html {
+    height: 100%;
+  }
+
+  body,
+  #root {
+    min-height: 100%;
+  }
+
   html,
   body,
   #root {
-    height: 100%;
     max-width: 100%;
-    overflow-x: hidden;
+    /* clip (em vez de hidden) não cria um contêiner de rolagem e mantém o
+       position: sticky da navegação funcionando com a página rolando. */
+    overflow-x: clip;
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--bg-app);
     color: var(--text-primary);
