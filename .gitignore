@@ -1,3 +1,7 @@
 # Segredos de deploy (docker compose)
 .env
 *.log
+
+# Banco SQLite local de desenvolvimento
+backend/poa.db
+*.db-journal
