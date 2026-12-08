@@ -47,6 +47,17 @@ docker compose up -d --build
 docker compose ps
 ```
 
+No uso local, o app fica em **http://localhost:8091** e a API em
+**http://localhost:8090** (docs em http://localhost:8090/docs). O `.env.example`
+já vem com `VITE_BASE=/` para esse acesso direto. Na VPS, troque para
+`VITE_BASE=/poa/` (é o que publica em `https://il.api.br/poa/`).
+
+Primeiro gestor, depois de subir a stack:
+
+```bash
+docker compose exec -T api python -m app.cli.create_admin "Seu Nome" seu.usuario seu@email.com
+```
+
 - **db**: PostgreSQL 16, volume `poa_pgdata` (sem porta exposta no host)
 - **api**: FastAPI em `127.0.0.1:8090`, aplica `alembic upgrade head` ao iniciar
 - **web**: build do Vite servido por Nginx em `127.0.0.1:8091`

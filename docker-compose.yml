@@ -48,7 +48,9 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_BASE: ${VITE_BASE:-/poa/}
+        # "/" para rodar direto em http://localhost:8091 (uso local).
+        # Na VPS, defina VITE_BASE=/poa/ no .env (o Caddy serve em /poa/).
+        VITE_BASE: ${VITE_BASE:-/}
     container_name: poa-web
     restart: unless-stopped
     ports:
