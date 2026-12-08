@@ -880,6 +880,7 @@ export default function ProjetosPage() {
 
   // A página de detalhes manda `?editar=<id>&voltar=<id>` quando o gestor clica em "Editar projeto".
   const editarPendenteRef = useRef(searchParams.get("editar"));
+  const novoPendenteRef = useRef(searchParams.get("novo") === "1");
   const voltarParaRef = useRef(searchParams.get("voltar"));
 
   useEffect(() => {
@@ -891,6 +892,17 @@ export default function ProjetosPage() {
         setContatos(listaContatos);
         setUsuarios(listaUsuarios);
         setOrgaos(listaOrgaos);
+
+        if (novoPendenteRef.current) {
+          novoPendenteRef.current = false;
+          if (gerenciar) {
+            setEditingId(null);
+            setForm(formInicial());
+            setErro("");
+            setShowForm(true);
+          }
+          setSearchParams({}, { replace: true });
+        }
 
         const alvo = editarPendenteRef.current;
         if (alvo) {
