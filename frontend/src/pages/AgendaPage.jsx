@@ -126,7 +126,7 @@ const Layout = styled.div`
 `;
 
 const CalendarioScroll = styled.div`
-  overflow-x: auto;
+  overflow-x: hidden;
   padding-bottom: 4px;
 `;
 
@@ -136,7 +136,11 @@ const Grid = styled.div`
   gap: 6px;
 
   @media (max-width: 640px) {
-    min-width: 560px;
+    gap: 4px;
+  }
+
+  @media (max-width: 420px) {
+    gap: 2px;
   }
 `;
 
@@ -148,6 +152,11 @@ const DiaSemana = styled.div`
   color: var(--text-secondary);
   text-align: center;
   padding: 4px 0;
+
+  @media (max-width: 420px) {
+    font-size: 0.58rem;
+    padding: 2px 0;
+  }
 `;
 
 const Celula = styled.button`
@@ -189,6 +198,19 @@ const Celula = styled.button`
     border-color: var(--azul);
     box-shadow: inset 0 0 0 1px var(--azul);
   `}
+
+  @media (max-width: 640px) {
+    min-height: 78px;
+    padding: 4px;
+    gap: 3px;
+  }
+
+  @media (max-width: 420px) {
+    min-height: 64px;
+    padding: 2px;
+    gap: 2px;
+    border-radius: 6px;
+  }
 `;
 
 const NumeroDia = styled.span`
@@ -208,6 +230,12 @@ const NumeroDia = styled.span`
     background-color: var(--laranja);
     color: var(--tinta);
   `}
+
+  @media (max-width: 420px) {
+    width: 18px;
+    height: 18px;
+    font-size: 0.66rem;
+  }
 `;
 
 const Chip = styled.span`
@@ -245,6 +273,18 @@ const Chip = styled.span`
     background-color: var(--accent-soft);
     color: var(--warning);
   `}
+
+  @media (max-width: 640px) {
+    padding: 2px 3px;
+    font-size: 0.6rem;
+    border-radius: 4px;
+  }
+
+  @media (max-width: 420px) {
+    padding: 1px 2px;
+    font-size: 0.54rem;
+    border-radius: 3px;
+  }
 `;
 
 const Mais = styled.span`
@@ -252,6 +292,11 @@ const Mais = styled.span`
   font-weight: 600;
   color: var(--text-secondary);
   padding-left: 2px;
+
+  @media (max-width: 420px) {
+    font-size: 0.54rem;
+    padding-left: 0;
+  }
 `;
 
 const Painel = styled.aside`
