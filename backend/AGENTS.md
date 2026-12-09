@@ -176,3 +176,22 @@ permissões acima e no README.
 - Não ler papel/permissão do token; não criar rota de escrita aberta a não gestores "só por enquanto".
 - Não usar `Base.metadata.create_all` fora dos testes; não editar migrações já aplicadas.
 - Não subir segredos (`.env`, chaves, dumps de banco) para o repositório.
+
+## Etapas por projeto e tags (09/12/2026)
+
+- `projects.enabled_stages` (JSON) guarda o subconjunto de etapas do projeto; vazio/`null` = todas.
+  `ProjectCreate/Update.stages_enabled` valida que há pelo menos uma etapa e remove duplicatas.
+- `ProjectStage` só nasce para as etapas habilitadas; `ProjectOut.visible_stages` filtra o que o
+  front deve exibir (a lista `stages` continua completa por compatibilidade).
+- Mover para etapa fora do fluxo é normalizado por `_resolver_etapa`: para frente cai na próxima
+  habilitada; para trás, na última habilitada anterior. A mesma regra existe no
+  `projetosService.js` (`resolverEtapaDestino`) para o card não “pular” na UI.
+- `project_tags` (`ProjectTag`): `suspenso`, `analise_cliente` (pausam o prazo) e `revisao`
+  (R01, R02...). Tags de pausa contam por **união de intervalos** (`Project.pause_days`), sem
+  contar dias sobrepostos; `ProjectStage.effective_end_date` soma esses dias às etapas não
+  concluídas. Fechar tag preenche `ended_at` e preserva o histórico.
+- Endpoints: `POST /projects/{id}/tags` (só gestor; em `revisao` fecha a anterior e cria a
+  próxima) e `DELETE /projects/{id}/tags/{tag_id}` (encerra). Projeto concluído/cancelado
+  retorna 400.
+- Eventos de agenda: criação/edição/exclusão são **só do gestor** (`Gestor` nas rotas);
+  colaborador/sócio só leem os eventos em que participam. Testes em `tests/api/test_agenda.py`.

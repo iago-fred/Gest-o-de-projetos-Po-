@@ -25,5 +25,17 @@ class Stage(enum.StrEnum):
     OBRA_POS_OBRA = "obra_pos_obra"
 
 
+class ProjectTagKind(enum.StrEnum):
+    """Tags operacionais do projeto.
+
+    `suspenso` e `analise_cliente` pausam o relógio do prazo; `revisao` apenas
+    registra a rodada de revisão (R01, R02...), sem prorrogar.
+    """
+
+    SUSPENSO = "suspenso"
+    ANALISE_CLIENTE = "analise_cliente"
+    REVISAO = "revisao"
+
+
 # Ordem do fluxo (kanban e timeline). Fonte única para criar as 7 etapas.
 STAGE_ORDER: tuple[Stage, ...] = tuple(Stage)

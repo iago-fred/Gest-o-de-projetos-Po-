@@ -2,7 +2,13 @@ from fastapi import APIRouter, status
 
 from app.api.deps import DB, CurrentUser, Gestor, ProjectForManagement, ProjectForRead
 from app.models import Stage
-from app.schemas.project import ProjectCreate, ProjectDetail, ProjectOut, ProjectUpdate
+from app.schemas.project import (
+    ProjectCreate,
+    ProjectDetail,
+    ProjectOut,
+    ProjectTagCreate,
+    ProjectUpdate,
+)
 from app.services import projects as project_service
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -43,3 +49,17 @@ def add_member(user_id: int, project: ProjectForManagement, db: DB):
 @router.delete("/{project_id}/members/{user_id}", response_model=ProjectOut)
 def remove_member(user_id: int, project: ProjectForManagement, db: DB):
     return project_service.remove_member(db, project, user_id)
+
+
+@router.post(
+    "/{project_id}/tags", response_model=ProjectDetail, status_code=status.HTTP_201_CREATED
+)
+def add_tag(payload: ProjectTagCreate, project: ProjectForManagement, db: DB):
+    """Cria tag operacional. `revisao` avança R01 → R02 → R03 a cada chamada."""
+    return project_service.add_tag(db, project, payload.kind)
+
+
+@router.delete("/{project_id}/tags/{tag_id}", response_model=ProjectDetail)
+def remove_tag(tag_id: int, project: ProjectForManagement, db: DB):
+    """Encerra a tag (mantém histórico); o prazo deixa de ser prorrogado a partir de hoje."""
+    return project_service.remove_tag(db, project, tag_id)

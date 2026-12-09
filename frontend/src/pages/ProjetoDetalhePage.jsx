@@ -11,7 +11,10 @@ import {
   ClipboardList,
   FileCheck2,
   Pencil,
+  Plus,
+  Tag,
   Users,
+  X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Button from "../components/ui/Button";
@@ -20,14 +23,16 @@ import { ErrorState, LoadingState } from "../components/ui/Feedback";
 import { mensagemDeErro } from "../utils/erros";
 import {
   ETAPAS,
+  adicionarTagProjeto,
   alternarDocumentoConcluido,
   listPedidos,
+  removerTagProjeto,
   toggleTarefaPedido,
 } from "../services/projetosService";
 import { listContatos } from "../services/contatosService";
 import { listUsuarios } from "../services/usuariosService";
 import { listOrgaos } from "../services/orgaosService";
-import { formatarData, prazoVencido } from "../utils/datas";
+import { diferencaEmDias, formatarData, hojeISO, prazoVencido } from "../utils/datas";
 import { ICONE } from "../styles/designTokens";
 import { podeEscreverNoPedido, podeGerenciar } from "../utils/permissoes";
 
@@ -129,52 +134,6 @@ const SectionTitle = styled.h2`
   gap: 8px;
 `;
 
-const EtapaLista = styled.ol`
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`;
-
-const EtapaRow = styled.li`
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid
-    ${({ $estado }) =>
-      $estado === "atual" ? "var(--azul)" : $estado === "concluida" ? "#bcdcc8" : "var(--border-color)"};
-  background-color: ${({ $estado }) =>
-    $estado === "atual" ? "#eef2f9" : $estado === "concluida" ? "#f0f8f3" : "transparent"};
-
-  @media (max-width: 520px) {
-    grid-template-columns: 22px minmax(0, 1fr);
-    row-gap: 6px;
-  }
-`;
-
-const EtapaNome = styled.div`
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-primary);
-
-  small {
-    display: block;
-    font-size: 0.76rem;
-    font-weight: 400;
-    color: var(--text-secondary);
-    margin-top: 2px;
-  }
-`;
-
-const EtapaIcone = styled.span`
-  display: inline-flex;
-  color: ${({ $estado }) =>
-    $estado === "atual" ? "var(--azul)" : $estado === "concluida" ? "var(--success)" : "#a9b2c4"};
-`;
-
 const Datas = styled.span`
   font-size: 0.76rem;
   color: ${({ $atrasada }) => ($atrasada ? "var(--danger)" : "var(--text-secondary)")};
@@ -192,6 +151,134 @@ const ResponsavelTarefa = styled.span`
   font-size: 0.76rem;
   color: ${({ $faltando }) => ($faltando ? "var(--danger)" : "var(--text-secondary)")};
   white-space: nowrap;
+`;
+
+const TimelineFaixa = styled.div`
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+`;
+
+const TimelineBloco = styled.div`
+  flex: ${({ $peso }) => $peso} 1 0;
+  min-width: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+`;
+
+const TimelineBarra = styled.div`
+  height: 10px;
+  border-radius: 999px;
+  background-color: #e7e2d6;
+  overflow: hidden;
+`;
+
+const TimelineFill = styled.div`
+  height: 100%;
+  width: ${({ $pct }) => `${Math.min(100, Math.max(0, $pct))}%`};
+  border-radius: 999px;
+  background-color: ${({ $estado }) =>
+    $estado === "concluida"
+      ? "var(--success)"
+      : $estado === "atrasada"
+        ? "var(--danger)"
+        : $estado === "atual"
+          ? "var(--azul)"
+          : "transparent"};
+  transition: width 0.2s ease;
+`;
+
+const TimelineNome = styled.span`
+  font-size: 0.68rem;
+  line-height: 1.2;
+  font-weight: ${({ $atual }) => ($atual ? 700 : 550)};
+  color: ${({ $atual }) =>
+    $atual ? "var(--azul)" : "var(--text-secondary)"};
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const TimelineDatas = styled.span`
+  font-size: 0.62rem;
+  line-height: 1.2;
+  color: ${({ $estado }) =>
+    $estado === "atrasada" ? "var(--danger)" : "var(--text-secondary)"};
+  white-space: nowrap;
+`;
+
+const TagLista = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+`;
+
+const TagChip = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  background-color: ${({ $tipo }) =>
+    $tipo === "suspenso"
+      ? "var(--warning-soft)"
+      : $tipo === "analise_cliente"
+        ? "var(--accent-soft)"
+        : "var(--success-soft)"};
+  color: ${({ $tipo }) =>
+    $tipo === "suspenso"
+      ? "var(--warning)"
+      : $tipo === "analise_cliente"
+        ? "var(--azul)"
+        : "var(--success)"};
+`;
+
+const TagRemover = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.08);
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.16);
+  }
+`;
+
+const TagAcoes = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+`;
+
+const TagBotao = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background-color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+
+  &:hover:not(:disabled) {
+    border-color: var(--azul);
+    color: var(--azul);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
 `;
 
 const PessoaLista = styled.ul`
@@ -332,6 +419,68 @@ function iniciais(nome = "") {
     .join("");
 }
 
+function TimelineProjeto({ pedido }) {
+  const hoje = hojeISO();
+  const etapas = pedido.etapasHabilitadas
+    .map((id) => {
+      const definicao = ETAPAS.find((etapa) => etapa.id === id);
+      if (!definicao) return null;
+      const prazo = pedido.etapas[id] || {};
+      const fim = prazo.fimEfetivo || prazo.fim;
+      return { ...definicao, prazo, fim };
+    })
+    .filter(Boolean);
+
+  const comDatas = etapas.filter((etapa) => etapa.prazo.inicio && etapa.fim);
+  const inicioMin = comDatas.reduce(
+    (menor, etapa) => (!menor || etapa.prazo.inicio < menor ? etapa.prazo.inicio : menor),
+    ""
+  );
+  const fimMax = comDatas.reduce(
+    (maior, etapa) => (!maior || etapa.fim > maior ? etapa.fim : maior),
+    ""
+  );
+  const total =
+    inicioMin && fimMax ? Math.max(1, diferencaEmDias(fimMax, inicioMin) + 1) : 0;
+
+  return (
+    <TimelineFaixa>
+      {etapas.map((etapa) => {
+        const { prazo, fim } = etapa;
+        const concluida = Boolean(prazo.concluidoEm);
+        const atrasada = !concluida && Boolean(fim) && fim < hoje;
+        const atual = pedido.etapaAtual === etapa.id;
+        const estado = concluida ? "concluida" : atrasada ? "atrasada" : atual ? "atual" : "futura";
+        const duracao =
+          prazo.inicio && fim ? Math.max(1, diferencaEmDias(fim, prazo.inicio) + 1) : 1;
+        const decorrido =
+          prazo.inicio && fim
+            ? Math.max(0, Math.min(duracao, diferencaEmDias(hoje, prazo.inicio) + 1))
+            : 0;
+        const pct = concluida || atrasada ? 100 : (decorrido / duracao) * 100;
+        return (
+          <TimelineBloco
+            key={etapa.id}
+            $peso={total ? duracao : 1}
+            title={`${etapa.nome}: ${formatarData(prazo.inicio)} – ${formatarData(fim)}${
+              prazo.concluidoEm ? ` · concluída em ${formatarData(prazo.concluidoEm)}` : ""
+            }`}
+          >
+            <TimelineBarra>
+              <TimelineFill $estado={estado} $pct={pct} />
+            </TimelineBarra>
+            <TimelineNome $atual={atual}>{etapa.nome}</TimelineNome>
+            <TimelineDatas $estado={estado}>
+              {prazo.inicio ? formatarData(prazo.inicio) : "—"} –{" "}
+              {fim ? formatarData(fim) : "—"}
+            </TimelineDatas>
+          </TimelineBloco>
+        );
+      })}
+    </TimelineFaixa>
+  );
+}
+
 export default function ProjetoDetalhePage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -343,6 +492,8 @@ export default function ProjetoDetalhePage() {
   const [orgaos, setOrgaos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erroCarregar, setErroCarregar] = useState("");
+  const [erroTag, setErroTag] = useState("");
+  const [salvandoTag, setSalvandoTag] = useState(false);
   const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
@@ -443,7 +594,8 @@ export default function ProjetoDetalhePage() {
 
   const etapaAtual = ETAPAS.find((etapa) => etapa.id === pedido.etapaAtual);
   const prazoAtual = pedido.etapas[pedido.etapaAtual] || {};
-  const atrasado = Boolean(prazoAtual.fim) && prazoVencido(prazoAtual.fim) && !prazoAtual.concluidoEm;
+  const fimAtual = prazoAtual.fimEfetivo || prazoAtual.fim;
+  const atrasado = Boolean(fimAtual) && prazoVencido(fimAtual) && !prazoAtual.concluidoEm;
   const marcado = Boolean(pedido.concluidoEm);
   const cancelado = Boolean(pedido.canceladoEm);
   const status = cancelado
@@ -473,6 +625,43 @@ export default function ProjetoDetalhePage() {
     if (atualizado) setPedido(atualizado);
   }
 
+  async function adicionarTag(kind) {
+    if (!gerenciar || salvandoTag) return;
+    setErroTag("");
+    setSalvandoTag(true);
+    try {
+      const atualizado = await adicionarTagProjeto(pedido.id, kind);
+      if (atualizado) setPedido(atualizado);
+    } catch (falha) {
+      setErroTag(mensagemDeErro(falha, "Não foi possível criar a tag."));
+    } finally {
+      setSalvandoTag(false);
+    }
+  }
+
+  async function removerTag(tagId) {
+    if (!gerenciar || salvandoTag) return;
+    setErroTag("");
+    setSalvandoTag(true);
+    try {
+      const atualizado = await removerTagProjeto(pedido.id, tagId);
+      if (atualizado) setPedido(atualizado);
+    } catch (falha) {
+      setErroTag(mensagemDeErro(falha, "Não foi possível encerrar a tag."));
+    } finally {
+      setSalvandoTag(false);
+    }
+  }
+
+  const tagsAtivas = (pedido.tags || []).filter((tag) => tag.ativo);
+  const proximaRevisao =
+    Math.max(
+      0,
+      ...(pedido.tags || [])
+        .filter((tag) => tag.tipo === "revisao")
+        .map((tag) => Number(tag.numero) || 0)
+    ) + 1;
+
   return (
     <PageStack>
       <TopBar>
@@ -498,7 +687,7 @@ export default function ProjetoDetalhePage() {
               <span>·</span>
               <CalendarDays size={ICONE.xs} />
               Etapa atual: {etapaAtual?.nome || "—"}
-              {prazoAtual.fim && ` (até ${formatarData(prazoAtual.fim)})`}
+              {fimAtual && ` (até ${formatarData(fimAtual)})`}
             </Subtitulo>
           </div>
           <Badge $tom={status.tom}>
@@ -519,45 +708,14 @@ export default function ProjetoDetalhePage() {
           <Card>
             <SectionTitle>
               <ClipboardList size={ICONE.md} />
-              Progresso das etapas
+              Timeline das etapas
             </SectionTitle>
-            <EtapaLista>
-              {ETAPAS.map((etapa) => {
-                const prazo = pedido.etapas[etapa.id] || {};
-                const concluida = Boolean(prazo.concluidoEm);
-                const atual = pedido.etapaAtual === etapa.id;
-                const estado = concluida ? "concluida" : atual ? "atual" : "futura";
-                const vencida = !concluida && Boolean(prazo.fim) && prazoVencido(prazo.fim);
-                return (
-                  <EtapaRow key={etapa.id} $estado={estado}>
-                    <EtapaIcone $estado={estado}>
-                      {concluida ? (
-                        <CheckCircle2 size={ICONE.md} />
-                      ) : atual ? (
-                        <Circle size={ICONE.md} />
-                      ) : (
-                        <Circle size={ICONE.md} />
-                      )}
-                    </EtapaIcone>
-                    <EtapaNome>
-                      {etapa.nome}
-                      <small>
-                        {concluida
-                          ? `Concluída em ${formatarData(prazo.concluidoEm)}`
-                          : atual
-                            ? "Etapa atual"
-                            : "Ainda não iniciada"}
-                      </small>
-                    </EtapaNome>
-                    <Datas $atrasada={vencida}>
-                      {prazo.inicio ? formatarData(prazo.inicio) : "—"}
-                      {" – "}
-                      {prazo.fim ? formatarData(prazo.fim) : "—"}
-                    </Datas>
-                  </EtapaRow>
-                );
-              })}
-            </EtapaLista>
+            <TimelineProjeto pedido={pedido} />
+            {pedido.pauseDias > 0 && (
+              <Vazio>
+                Prazo prorrogado em {pedido.pauseDias} dia(s) por suspensão/análise com cliente.
+              </Vazio>
+            )}
           </Card>
 
           <Card>
@@ -716,6 +874,84 @@ export default function ProjetoDetalhePage() {
 
           <Card>
             <SectionTitle>
+              <Tag size={ICONE.md} />
+              Tags do projeto
+            </SectionTitle>
+            {tagsAtivas.length === 0 ? (
+              <Vazio>Nenhuma tag ativa.</Vazio>
+            ) : (
+              <TagLista>
+                {tagsAtivas.map((tag) => (
+                  <TagChip key={tag.id} $tipo={tag.tipo}>
+                    {tag.label}
+                    {gerenciar && (
+                      <TagRemover
+                        type="button"
+                        onClick={() => removerTag(tag.id)}
+                        disabled={salvandoTag || marcado || cancelado}
+                        aria-label={`Encerrar tag ${tag.label}`}
+                        title="Encerrar tag"
+                      >
+                        <X size={10} />
+                      </TagRemover>
+                    )}
+                  </TagChip>
+                ))}
+              </TagLista>
+            )}
+            {pedido.pauseDias > 0 && (
+              <Vazio>
+                {pedido.pauseDias} dia(s) de prorrogação acumulada pelas tags de pausa.
+              </Vazio>
+            )}
+            {gerenciar && (
+              <TagAcoes>
+                <TagBotao
+                  type="button"
+                  onClick={() => adicionarTag("suspenso")}
+                  disabled={
+                    salvandoTag ||
+                    marcado ||
+                    cancelado ||
+                    tagsAtivas.some((tag) => tag.tipo === "suspenso")
+                  }
+                >
+                  <Plus size={ICONE.xs} />
+                  Suspenso
+                </TagBotao>
+                <TagBotao
+                  type="button"
+                  onClick={() => adicionarTag("analise_cliente")}
+                  disabled={
+                    salvandoTag ||
+                    marcado ||
+                    cancelado ||
+                    tagsAtivas.some((tag) => tag.tipo === "analise_cliente")
+                  }
+                >
+                  <Plus size={ICONE.xs} />
+                  Em análise com cliente
+                </TagBotao>
+                <TagBotao
+                  type="button"
+                  onClick={() => adicionarTag("revisao")}
+                  disabled={salvandoTag || marcado || cancelado}
+                >
+                  <Plus size={ICONE.xs} />
+                  Revisão R{String(proximaRevisao).padStart(2, "0")}
+                </TagBotao>
+              </TagAcoes>
+            )}
+            {erroTag && (
+              <Aviso>
+                <AlertTriangle size={ICONE.sm} />
+                {erroTag}
+              </Aviso>
+            )}
+          </Card>
+
+          <Card>
+            <SectionTitle>
               <Building2 size={ICONE.md} />
               Órgãos de aprovação
             </SectionTitle>
@@ -738,7 +974,7 @@ export default function ProjetoDetalhePage() {
               <Aviso>
                 <AlertTriangle size={ICONE.sm} />
                 O prazo da etapa <strong>{etapaAtual?.nome}</strong> venceu em{" "}
-                {formatarData(prazoAtual.fim)}.
+                {formatarData(fimAtual)}.
               </Aviso>
             </Card>
           )}

@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.models import Stage
+from app.models import ProjectTagKind, Stage
 from app.schemas.checklist import ChecklistItemOut
 from app.schemas.common import ORMModel, PatchModel
 from app.schemas.task import TaskOut
@@ -27,6 +27,15 @@ def _sem_etapa_repetida(stages: list[ProjectStageIn] | None) -> list[ProjectStag
     return stages
 
 
+def _validar_etapas_habilitadas(stages: list[Stage] | None) -> None:
+    if stages is None:
+        return
+    if not stages:
+        raise ValueError("Selecione pelo menos uma etapa para o projeto")
+    if len(set(stages)) != len(stages):
+        raise ValueError("Cada etapa pode ser habilitada uma única vez")
+
+
 class _EquipeMixin(BaseModel):
     responsavel_ids: list[int] = []
     colaborador_ids: list[int] = []
@@ -46,12 +55,14 @@ class ProjectCreate(_EquipeMixin):
     client_id: int | None = None
     description: str | None = None
     stage: Stage = Stage.VIABILIDADE
+    stages_enabled: list[Stage] | None = None
     approval_body_ids: list[int] = []
     stages: list[ProjectStageIn] = []
 
     @model_validator(mode="after")
     def _check_stages(self) -> "ProjectCreate":
         _sem_etapa_repetida(self.stages)
+        _validar_etapas_habilitadas(self.stages_enabled)
         return self
 
 
@@ -63,6 +74,7 @@ class ProjectUpdate(PatchModel):
     client_id: int | None = None
     description: str | None = None
     stage: Stage | None = None
+    stages_enabled: list[Stage] | None = None
     completed_at: date | None = None
     canceled_at: date | None = None
     responsavel_ids: list[int] | None = None
@@ -73,6 +85,7 @@ class ProjectUpdate(PatchModel):
     @model_validator(mode="after")
     def _check_stages(self) -> "ProjectUpdate":
         _sem_etapa_repetida(self.stages)
+        _validar_etapas_habilitadas(self.stages_enabled)
         if (
             self.responsavel_ids is not None
             and self.colaborador_ids is not None
@@ -86,7 +99,23 @@ class ProjectStageOut(ORMModel):
     stage: Stage
     start_date: date | None
     end_date: date | None
+    effective_end_date: date | None
     completed_at: date | None
+
+
+class ProjectTagOut(ORMModel):
+    id: int
+    kind: ProjectTagKind
+    number: int | None
+    label: str
+    started_at: date
+    ended_at: date | None
+    active: bool
+    days_active: int
+
+
+class ProjectTagCreate(BaseModel):
+    kind: ProjectTagKind
 
 
 class ProjectOut(ORMModel):
@@ -99,11 +128,15 @@ class ProjectOut(ORMModel):
     completed_at: date | None
     canceled_at: date | None
     approval_body_ids: list[int]
+    enabled_stages: list[Stage]
+    pause_days: int
     is_overdue: bool
     members: list[UserOut]
     responsaveis: list[UserOut]
     colaboradores: list[UserOut]
     stages: list[ProjectStageOut]
+    visible_stages: list[ProjectStageOut]
+    tags: list[ProjectTagOut]
     tasks: list[TaskOut]
     checklist: list[ChecklistItemOut]
     created_at: datetime

@@ -1,7 +1,9 @@
+from datetime import date
+
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import InvalidReferenceError
+from app.core.exceptions import BusinessRuleError, InvalidReferenceError, NotFoundError
 from app.models import (
     STAGE_ORDER,
     ApprovalBody,
@@ -9,6 +11,8 @@ from app.models import (
     Contact,
     Project,
     ProjectStage,
+    ProjectTag,
+    ProjectTagKind,
     Stage,
     Task,
     project_members,
@@ -30,15 +34,19 @@ def get_project(db: Session, project_id: int) -> Project:
 
 
 def create_project(db: Session, data: ProjectCreate) -> Project:
+    habilitadas = _normalizar_etapas_habilitadas(data.stages_enabled)
     valores = data.model_dump(
         exclude={
             "member_ids",
             "responsavel_ids",
             "colaborador_ids",
             "approval_body_ids",
+            "stages_enabled",
             "stages",
         }
     )
+    valores["enabled_stages"] = [stage.value for stage in habilitadas]
+    valores["stage"] = _resolver_etapa(data.stage, habilitadas[0], habilitadas)
     if data.client_id is not None:
         valores["client"] = _nome_do_cliente(db, data.client_id)
 
@@ -49,8 +57,8 @@ def create_project(db: Session, data: ProjectCreate) -> Project:
     responsaveis = data.responsavel_ids or data.member_ids
     _definir_equipe(db, project, responsaveis, data.colaborador_ids)
 
-    # Todo projeto nasce com as 7 etapas (datas preenchidas depois pelo gestor).
-    project.stages = [ProjectStage(stage=stage) for stage in STAGE_ORDER]
+    # Só nascem as etapas que o projeto realmente percorre.
+    project.stages = [ProjectStage(stage=stage) for stage in habilitadas]
     _apply_stage_dates(project, data.stages)
     _sincronizar_checklist(db, project, data.approval_body_ids)
 
@@ -63,9 +71,27 @@ def update_project(db: Session, project: Project, data: ProjectUpdate) -> Projec
     """Inclui mover o card no kanban, datas das etapas, equipe, órgãos e status."""
     changes = data.changes()
     changes.pop("stages", None)
+    etapas_habilitadas_mudaram = "stages_enabled" in changes
+    stages_enabled = changes.pop("stages_enabled", None)
     responsaveis = changes.pop("responsavel_ids", None)
     colaboradores = changes.pop("colaborador_ids", None)
     approval_body_ids = changes.pop("approval_body_ids", None)
+
+    habilitadas = (
+        _normalizar_etapas_habilitadas(stages_enabled)
+        if etapas_habilitadas_mudaram
+        else project.enabled_stage_list
+    )
+    if etapas_habilitadas_mudaram:
+        project.enabled_stages = [stage.value for stage in habilitadas]
+
+    stage_anterior = project.stage
+    stage_pedida = changes.pop("stage", None)
+    if stage_pedida is not None:
+        project.stage = _resolver_etapa(stage_pedida, stage_anterior, habilitadas)
+    elif project.stage not in habilitadas:
+        # Desabilitou a etapa atual: o card vai para a próxima etapa válida (ou a anterior).
+        project.stage = _resolver_etapa(project.stage, stage_anterior, habilitadas)
 
     client_id_mudou = "client_id" in changes
     apply_changes(project, changes)
@@ -119,6 +145,53 @@ def remove_member(db: Session, project: Project, user_id: int) -> Project:
     )
     db.commit()
     db.expire(project)
+    return project
+
+
+def add_tag(db: Session, project: Project, kind: ProjectTagKind) -> Project:
+    if project.completed_at is not None or project.canceled_at is not None:
+        raise BusinessRuleError("Não é possível criar tag em projeto concluído ou cancelado")
+
+    if kind == ProjectTagKind.REVISAO:
+        ativa = next(
+            (tag for tag in project.tags if tag.kind == kind and tag.active),
+            None,
+        )
+        maior_numero = max(
+            (tag.number or 0 for tag in project.tags if tag.kind == kind),
+            default=0,
+        )
+        if ativa is not None:
+            ativa.ended_at = date.today()
+            proximo = max(maior_numero, ativa.number or 0) + 1
+        else:
+            proximo = maior_numero + 1
+        db.add(
+            ProjectTag(
+                project_id=project.id,
+                kind=kind,
+                number=proximo,
+                started_at=date.today(),
+            )
+        )
+    else:
+        ativa = next((tag for tag in project.tags if tag.kind == kind and tag.active), None)
+        if ativa is None:
+            db.add(ProjectTag(project_id=project.id, kind=kind, started_at=date.today()))
+
+    db.commit()
+    db.expire(project)
+    return project
+
+
+def remove_tag(db: Session, project: Project, tag_id: int) -> Project:
+    tag = next((item for item in project.tags if item.id == tag_id), None)
+    if tag is None:
+        raise NotFoundError("Tag não encontrada")
+    if tag.ended_at is None:
+        tag.ended_at = date.today()
+        db.commit()
+        db.expire(project)
     return project
 
 
@@ -192,7 +265,10 @@ def _sincronizar_checklist(db: Session, project: Project, body_ids: list[int]) -
 
 def _apply_stage_dates(project: Project, stages: list[ProjectStageIn]) -> None:
     """Cria/atualiza as linhas de etapa enviadas pelo cliente."""
+    habilitadas = set(project.enabled_stage_list)
     for item in stages:
+        if item.stage not in habilitadas:
+            continue
         row = project.stage_row(item.stage)
         if row is None:
             row = ProjectStage(stage=item.stage)
@@ -200,3 +276,32 @@ def _apply_stage_dates(project: Project, stages: list[ProjectStageIn]) -> None:
         row.start_date = item.start_date
         row.end_date = item.end_date
         row.completed_at = item.completed_at
+
+
+def _normalizar_etapas_habilitadas(stages: list[Stage] | None) -> list[Stage]:
+    if not stages:
+        return list(STAGE_ORDER)
+    unicas = set(stages)
+    return [stage for stage in STAGE_ORDER if stage in unicas]
+
+
+def _resolver_etapa(stage: Stage, atual: Stage, habilitadas: list[Stage]) -> Stage:
+    """Etapa válida mais próxima na direção do movimento.
+
+    Se o gestor tenta colocar o projeto numa etapa que ele não possui:
+    - indo para frente, cai na próxima etapa habilitada;
+    - voltando, cai na última etapa habilitada anterior.
+    """
+    if stage in habilitadas:
+        return stage
+    indice_pedido = STAGE_ORDER.index(stage)
+    indice_atual = STAGE_ORDER.index(atual)
+    if indice_pedido >= indice_atual:
+        for candidata in STAGE_ORDER[indice_pedido:]:
+            if candidata in habilitadas:
+                return candidata
+        return habilitadas[-1]
+    for candidata in reversed(STAGE_ORDER[: indice_pedido + 1]):
+        if candidata in habilitadas:
+            return candidata
+    return habilitadas[0]

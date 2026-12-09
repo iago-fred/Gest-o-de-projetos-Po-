@@ -137,3 +137,22 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 - **Cancelar**, o X ou clicar fora do modal abrem o `ConfirmModal`; confirmando, o formulário é descartado sem gravar nada.
 - Concluir/desfazer etapa pelo checkbox é **só do gestor** (colaborador/sócio veem o checkbox desabilitado; a API também barra com 403). `concluidoEm` de cada etapa viaja em `form.prazosEtapas`; `updatePedido` envia o que está no formulário, então desmarcar desfaz de verdade.
 - Não crie funções que gravem na API a partir do formulário (ex.: o antigo toggle imediato de etapa/documento). As ações imediatas ficam na página de detalhe (checkbox de tarefa/documento) e no kanban.
+
+## Etapas por projeto, tags e timeline (09/12/2026)
+
+- **Etapas do projeto:** o modal tem um `ChipPicker` "Etapas deste projeto". O formulário só
+  valida/exibe/grava as etapas marcadas (`form.etapasHabilitadas`); `stages_enabled` vai no
+  POST/PATCH. Projeto novo começa com todas; o gestor pode reduzir para o fluxo real (ex.: começar
+  no IPHAN e não ter Anteprojeto).
+- **Kanban:** as colunas continuam as 7, mas `moverPedido` resolve a etapa válida mais próxima
+  (`resolverEtapaDestino`) antes de chamar a API; o backend repete a regra. O botão "Avançar"
+  usa `etapasHabilitadas`, então pula etapas que o projeto não tem e vira "Concluir" na última.
+- **Tags:** página de detalhe mostra as tags ativas e, para gestor, botões Suspenso, Em análise
+  com cliente e Revisão R01/R02... (`adicionarTagProjeto`/`removerTagProjeto`). O card do kanban
+  exibe as tags ativas. Pausas prorrogam o prazo em `pause_days`; a UI usa `fimEfetivo` para
+  atraso e datas.
+- **Timeline:** `TimelineProjeto` na página de detalhe mostra só `etapasHabilitadas`, com barras
+  flex proporcionais à duração; preenchimento azul no tempo decorrido, verde quando concluída e
+  vermelho quando vencida. Sem datas, a etapa ainda aparece com peso mínimo.
+- **Eventos da agenda:** o lápis de editar já existia no front e agora está coberto por teste de
+  UI; só aparece para gestor (`podeGerenciar`). Colaborador/sócio veem o evento sem ações.

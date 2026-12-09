@@ -248,7 +248,7 @@ const TimelineComRotulos = styled.div`
 
 const TimelineRotulos = styled.div`
   display: grid;
-  grid-template-columns: repeat(${ETAPAS.length}, minmax(0, 1fr));
+  grid-template-columns: repeat(${({ $total }) => $total || ETAPAS.length}, minmax(0, 1fr));
   gap: 3px;
 `;
 
@@ -334,6 +334,34 @@ const CardTitle = styled.button`
 const CardCliente = styled.p`
   font-size: 0.8rem;
   color: var(--text-secondary);
+`;
+
+const TagLinha = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+`;
+
+const TagPill = styled.span`
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 650;
+  line-height: 1.3;
+  background-color: ${({ $tipo }) =>
+    $tipo === "suspenso"
+      ? "var(--warning-soft)"
+      : $tipo === "analise_cliente"
+        ? "var(--accent-soft)"
+        : "var(--success-soft)"};
+  color: ${({ $tipo }) =>
+    $tipo === "suspenso"
+      ? "var(--warning)"
+      : $tipo === "analise_cliente"
+        ? "var(--azul)"
+        : "var(--success)"};
 `;
 
 const CardMeta = styled.div`
@@ -804,14 +832,15 @@ function diasEntreDatas(inicio, fim) {
   return String(diferencaEmDias(fim, inicio) + 1);
 }
 
-function configDePrazos(prazosEtapas) {
+function configDePrazos(prazosEtapas, habilitadas = ETAPAS.map((etapa) => etapa.id)) {
+  const doProjeto = ETAPAS.filter((etapa) => habilitadas.includes(etapa.id));
   const dias = {};
-  ETAPAS.forEach((etapa) => {
+  doProjeto.forEach((etapa) => {
     const prazo = prazosEtapas?.[etapa.id] || {};
     dias[etapa.id] = diasEntreDatas(prazo.inicio, prazo.fim) || "30";
   });
-  const primeira = ETAPAS[0].id;
-  const ultima = ETAPAS[ETAPAS.length - 1].id;
+  const primeira = doProjeto[0]?.id || ETAPAS[0].id;
+  const ultima = doProjeto[doProjeto.length - 1]?.id || ETAPAS[ETAPAS.length - 1].id;
   return {
     modo: "datas", // "datas" | "dias"
     base: prazosEtapas?.[primeira]?.inicio || hojeISO(),
@@ -823,9 +852,10 @@ function configDePrazos(prazosEtapas) {
 }
 
 // Calcula as datas de todas as etapas no modo "por dias".
-function calcularBlocosPorDias(config) {
+function calcularBlocosPorDias(config, habilitadas = ETAPAS.map((etapa) => etapa.id)) {
   if (!config || config.modo !== "dias") return null;
-  const quantidades = ETAPAS.map((etapa) => Number(config.dias?.[etapa.id]) || 1);
+  const doProjeto = ETAPAS.filter((etapa) => habilitadas.includes(etapa.id));
+  const quantidades = doProjeto.map((etapa) => Number(config.dias?.[etapa.id]) || 1);
   if (config.alvo === "final") {
     if (!config.dataFinal || !config.base) return null;
     return prazosAteDataFinal(config.base, config.dataFinal, quantidades, config.tipoDia);
@@ -850,8 +880,12 @@ function formInicial() {
     colaboradorIds: [],
     orgaoIds: [],
     tarefas: [],
+    etapasHabilitadas: ETAPAS.map((etapa) => etapa.id),
     prazosEtapas,
-    prazoConfig: configDePrazos(prazosEtapas),
+    prazoConfig: configDePrazos(
+      prazosEtapas,
+      ETAPAS.map((etapa) => etapa.id)
+    ),
     docsConcluidos: {},
   };
 }
@@ -873,8 +907,9 @@ function formDoPedido(pedido) {
     colaboradorIds: [...pedido.colaboradorIds],
     orgaoIds: [...pedido.orgaoIds],
     tarefas: pedido.tarefas.map((tarefa) => ({ ...tarefa })),
+    etapasHabilitadas: [...pedido.etapasHabilitadas],
     prazosEtapas,
-    prazoConfig: configDePrazos(prazosEtapas),
+    prazoConfig: configDePrazos(prazosEtapas, pedido.etapasHabilitadas),
     docsConcluidos: { ...(pedido.docsConcluidos || {}) },
   };
 }
@@ -1024,16 +1059,18 @@ export default function ProjetosPage() {
   // Atualiza a configuração de prazos e, no modo "por dias", recalcula as datas na hora.
   function aplicarConfigPrazo(prev, prazoConfig) {
     if (prazoConfig.modo !== "dias") return { ...prev, prazoConfig };
-    const blocos = calcularBlocosPorDias(prazoConfig);
+    const blocos = calcularBlocosPorDias(prazoConfig, prev.etapasHabilitadas);
     if (!blocos) return { ...prev, prazoConfig };
     const prazosEtapas = { ...prev.prazosEtapas };
-    ETAPAS.forEach((etapa, indice) => {
+    ETAPAS.filter((etapa) => prev.etapasHabilitadas.includes(etapa.id)).forEach(
+      (etapa, indice) => {
       prazosEtapas[etapa.id] = {
         ...prazosEtapas[etapa.id],
         inicio: blocos[indice].inicio,
         fim: blocos[indice].fim,
       };
-    });
+      }
+    );
     return { ...prev, prazoConfig, prazosEtapas };
   }
 
@@ -1043,7 +1080,12 @@ export default function ProjetosPage() {
         ...prev.prazoConfig,
         [campo]: valor,
         ...(campo === "alvo" && valor === "final" && !prev.prazoConfig.dataFinal
-          ? { dataFinal: prev.prazosEtapas[ETAPAS[ETAPAS.length - 1].id]?.fim || "" }
+          ? {
+              dataFinal:
+                prev.prazosEtapas[
+                  prev.etapasHabilitadas[prev.etapasHabilitadas.length - 1]
+                ]?.fim || "",
+            }
           : {}),
       })
     );
@@ -1056,6 +1098,34 @@ export default function ProjetosPage() {
         dias: { ...prev.prazoConfig.dias, [etapaId]: valor },
       })
     );
+  }
+
+  function atualizarEtapasHabilitadas(novas) {
+    setForm((prev) => {
+      if (novas.length === 0) {
+        setErro("O projeto precisa ter pelo menos uma etapa.");
+        return prev;
+      }
+      const etapasHabilitadas = ETAPAS.filter((etapa) => novas.includes(etapa.id)).map(
+        (etapa) => etapa.id
+      );
+      const prazoConfig = configDePrazos(prev.prazosEtapas, etapasHabilitadas);
+      return {
+        ...prev,
+        etapasHabilitadas,
+        prazoConfig:
+          prev.prazoConfig.modo === "dias"
+            ? {
+                ...prazoConfig,
+                modo: prev.prazoConfig.modo,
+                tipoDia: prev.prazoConfig.tipoDia,
+                alvo: prev.prazoConfig.alvo,
+                dataFinal: prev.prazoConfig.dataFinal,
+                dias: prev.prazoConfig.dias,
+              }
+            : prazoConfig,
+      };
+    });
   }
 
   function adicionarTarefa() {
@@ -1116,7 +1186,10 @@ export default function ProjetosPage() {
         setErro("Informe a data-base dos prazos (início da primeira etapa).");
         return;
       }
-      if (form.prazoConfig.alvo === "final" && !calcularBlocosPorDias(form.prazoConfig)) {
+      if (
+        form.prazoConfig.alvo === "final" &&
+        !calcularBlocosPorDias(form.prazoConfig, form.etapasHabilitadas)
+      ) {
         setErro(
           "A data final do projeto precisa ser depois da data-base e ter dias suficientes para todas as etapas."
         );
@@ -1124,7 +1197,9 @@ export default function ProjetosPage() {
       }
     }
 
-    const prazoInvalido = ETAPAS.find((etapa) => {
+    const prazoInvalido = ETAPAS.filter((etapa) =>
+      form.etapasHabilitadas.includes(etapa.id)
+    ).find((etapa) => {
       const prazo = form.prazosEtapas[etapa.id] || {};
       return !prazo.inicio || !prazo.fim || prazo.fim < prazo.inicio;
     });
@@ -1160,6 +1235,7 @@ export default function ProjetosPage() {
       colaboradorIds: form.colaboradorIds,
       orgaoIds: form.orgaoIds,
       tarefas: form.tarefas,
+      etapasHabilitadas: form.etapasHabilitadas,
       prazosEtapas: form.prazosEtapas,
       docsConcluidos: form.docsConcluidos,
     };
@@ -1191,8 +1267,10 @@ export default function ProjetosPage() {
   }
 
   async function avancarEtapa(pedido) {
-    const indice = ETAPAS.findIndex((etapa) => etapa.id === pedido.etapaAtual);
-    const proxima = ETAPAS[indice + 1];
+    const indice = pedido.etapasHabilitadas.indexOf(pedido.etapaAtual);
+    const proxima = ETAPAS.find(
+      (etapa) => etapa.id === pedido.etapasHabilitadas[indice + 1]
+    );
     if (!proxima) return;
     await aplicarMovimento(pedido.id, proxima.id);
   }
@@ -1278,7 +1356,7 @@ export default function ProjetosPage() {
   const totalPedidos = ativos.length;
   const totalAtrasados = ativos.filter((pedido) => {
     const prazo = pedido.etapas[pedido.etapaAtual];
-    return prazo && !prazo.concluidoEm && prazoVencido(prazo.fim);
+    return prazo && !prazo.concluidoEm && prazoVencido(prazo.fimEfetivo || prazo.fim);
   }).length;
 
   const opcoesUsuarios = usuarios.map((usuario) => ({
@@ -1376,9 +1454,22 @@ export default function ProjetosPage() {
 
           <Section>
             <legend>Progresso das etapas</legend>
+            <FieldBlock>
+              <span>Etapas deste projeto</span>
+              <ChipPicker
+                options={ETAPAS.map((etapa) => ({ id: etapa.id, label: etapa.nome }))}
+                value={form.etapasHabilitadas}
+                onChange={atualizarEtapasHabilitadas}
+                desabilitado={!gerenciar}
+              />
+              <small>
+                O projeto só percorre as etapas marcadas. Arrastar para uma etapa fora do fluxo
+                leva o card para a etapa válida mais próxima.
+              </small>
+            </FieldBlock>
             <TimelineComRotulos>
               <Timeline>
-                {ETAPAS.map((etapa) => {
+                {ETAPAS.filter((etapa) => form.etapasHabilitadas.includes(etapa.id)).map((etapa) => {
                   const prazoForm = form.prazosEtapas[etapa.id] || {};
                   const estado = prazoForm.concluidoEm
                     ? "concluida"
@@ -1397,8 +1488,8 @@ export default function ProjetosPage() {
                   );
                 })}
               </Timeline>
-              <TimelineRotulos>
-                {ETAPAS.map((etapa) => {
+              <TimelineRotulos $total={form.etapasHabilitadas.length}>
+                {ETAPAS.filter((etapa) => form.etapasHabilitadas.includes(etapa.id)).map((etapa) => {
                   const prazoForm = form.prazosEtapas[etapa.id] || {};
                   const atual = Boolean(
                     pedidoEmEdicao && pedidoEmEdicao.etapaAtual === etapa.id
@@ -1645,7 +1736,7 @@ export default function ProjetosPage() {
 
               {form.prazoConfig.modo === "datas" ? (
                 <PrazosTable>
-                  {ETAPAS.map((etapa) => (
+                  {ETAPAS.filter((etapa) => form.etapasHabilitadas.includes(etapa.id)).map((etapa) => (
                     <PrazoRow key={etapa.id}>
                       <strong>{etapa.nome}</strong>
                       <DateInput
@@ -1730,7 +1821,7 @@ export default function ProjetosPage() {
                   </ConfigGrid>
 
                   <DiasGrid>
-                    {ETAPAS.map((etapa) => (
+                    {ETAPAS.filter((etapa) => form.etapasHabilitadas.includes(etapa.id)).map((etapa) => (
                       <DiasCampo key={etapa.id}>
                         {etapa.nome}
                         <input
@@ -1758,7 +1849,7 @@ export default function ProjetosPage() {
                       <strong>Início</strong>
                       <strong>Término</strong>
                     </PreviaLinha>
-                    {ETAPAS.map((etapa) => {
+                    {ETAPAS.filter((etapa) => form.etapasHabilitadas.includes(etapa.id)).map((etapa) => {
                       const prazo = form.prazosEtapas[etapa.id] || {};
                       return (
                         <PreviaLinha key={etapa.id} data-previa-linha>
@@ -1772,7 +1863,7 @@ export default function ProjetosPage() {
 
                   {form.prazoConfig.alvo === "final" &&
                     form.prazoConfig.dataFinal &&
-                    !calcularBlocosPorDias(form.prazoConfig) && (
+                    !calcularBlocosPorDias(form.prazoConfig, form.etapasHabilitadas) && (
                       <Dica role="alert">
                         A data final precisa ser depois da data-base e comportar pelo menos 1 dia
                         para cada etapa.
@@ -1876,13 +1967,15 @@ export default function ProjetosPage() {
 
                 {itens.map((pedido) => {
                   const prazo = pedido.etapas[etapa.id] || {};
-                  const atrasado = !prazo.concluidoEm && prazoVencido(prazo.fim);
+                  const atrasado =
+                    !prazo.concluidoEm && prazoVencido(prazo.fimEfetivo || prazo.fim);
                   const tarefasConcluidas = pedido.tarefas.filter((tarefa) => tarefa.concluida).length;
                   const responsaveis = pedido.responsavelIds
                     .map((id) => usuarios.find((usuario) => usuario.id === id))
                     .filter(Boolean);
-                  const indiceEtapa = ETAPAS.findIndex((item) => item.id === etapa.id);
-                  const temProxima = indiceEtapa < ETAPAS.length - 1;
+                  const indiceEtapa = pedido.etapasHabilitadas.indexOf(etapa.id);
+                  const temProxima =
+                    indiceEtapa >= 0 && indiceEtapa < pedido.etapasHabilitadas.length - 1;
                   const docsDoPedido = [];
                   pedido.orgaoIds.forEach((orgaoId) => {
                     const orgao = orgaos.find((item) => item.id === orgaoId);
@@ -1912,6 +2005,18 @@ export default function ProjetosPage() {
                       </CardTitle>
                       <CardCliente>{nomeCliente(pedido.clienteId)}</CardCliente>
 
+                      {pedido.tags.filter((tag) => tag.ativo).length > 0 && (
+                        <TagLinha>
+                          {pedido.tags
+                            .filter((tag) => tag.ativo)
+                            .map((tag) => (
+                              <TagPill key={tag.id} $tipo={tag.tipo}>
+                                {tag.label}
+                              </TagPill>
+                            ))}
+                        </TagLinha>
+                      )}
+
                       {responsaveis.length > 0 && (
                         <Avatares title={responsaveis.map((r) => r.nome).join(", ")}>
                           {responsaveis.slice(0, 4).map((responsavel) => (
@@ -1930,8 +2035,11 @@ export default function ProjetosPage() {
                         ) : (
                           <MetaPill $tom={atrasado ? "atraso" : undefined}>
                             <CalendarDays size={ICONE.xs} />
-                            Prazo: {formatarData(prazo.fim)}
-                            {atrasado && ` (${Math.abs(diferencaEmDias(prazo.fim, hojeISO()))}d atrás)`}
+                            Prazo: {formatarData(prazo.fimEfetivo || prazo.fim)}
+                            {atrasado &&
+                              ` (${Math.abs(
+                                diferencaEmDias(prazo.fimEfetivo || prazo.fim, hojeISO())
+                              )}d atrás)`}
                           </MetaPill>
                         )}
                         {pedido.tarefas.length > 0 && (
