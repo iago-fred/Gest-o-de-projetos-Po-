@@ -38,7 +38,8 @@ const Hero = styled.section`
   border-radius: var(--radius-lg);
   padding: 26px 28px;
   color: #ffffff;
-  background-image: linear-gradient(120deg, var(--bg-nav) 0%, #163a72 55%, #244a86 100%);
+  background-color: #070c14;
+  background-image: linear-gradient(135deg, #070c14 0%, #0b1420 55%, #101c2e 100%);
   box-shadow: var(--shadow-md);
   display: flex;
   align-items: flex-end;
@@ -55,20 +56,22 @@ const Hero = styled.section`
   }
 
   &::before {
-    width: 360px;
-    height: 360px;
-    left: calc(var(--hero-x, 80%) - 180px);
-    top: calc(var(--hero-y, 10%) - 180px);
-    background: radial-gradient(circle, rgba(230, 138, 22, 0.32), transparent 65%);
-    transition: left 0.18s ease-out, top 0.18s ease-out;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px);
+    background-size: 26px 26px;
+    opacity: 0.55;
   }
 
   &::after {
-    width: 220px;
-    height: 220px;
-    right: 160px;
-    bottom: -150px;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.14), transparent 70%);
+    width: 520px;
+    height: 520px;
+    left: calc(var(--hero-x, 80%) - 260px);
+    top: calc(var(--hero-y, 10%) - 260px);
+    background: radial-gradient(circle, rgba(0, 106, 255, 0.3), transparent 65%);
+    transition: left 0.18s ease-out, top 0.18s ease-out;
   }
 
   @media (max-width: 640px) {

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import styled from "styled-components";
 import {
@@ -15,6 +15,7 @@ import { useTransicao } from "../../context/TransitionContext";
 import { ICONE, ICONE_STROKE } from "../../styles/designTokens";
 import logo from "../../assets/logo.svg";
 import InteractiveLines from "./InteractiveLines";
+import ConfirmModal from "../ui/ConfirmModal";
 
 const Section = styled.aside`
   width: var(--nav-width);
@@ -257,6 +258,16 @@ export default function NavSection() {
   const { user, logout } = useAuth();
   const { navOculta } = useTransicao();
   const sectionRef = useRef(null);
+  const [confirmarSaida, setConfirmarSaida] = useState(false);
+
+  function pedirSaida() {
+    setConfirmarSaida(true);
+  }
+
+  function sair() {
+    setConfirmarSaida(false);
+    logout();
+  }
 
   return (
     <Section
@@ -283,7 +294,7 @@ export default function NavSection() {
             );
           })}
           {user && (
-            <MobileLogout type="button" onClick={logout} aria-label="Sair">
+            <MobileLogout type="button" onClick={pedirSaida} aria-label="Sair">
               <LogOut strokeWidth={ICONE_STROKE} />
               Sair
             </MobileLogout>
@@ -297,11 +308,21 @@ export default function NavSection() {
             <strong>{user.name}</strong>
             <small>{user.roleLabel}</small>
           </UserMeta>
-          <LogoutButton type="button" onClick={logout} title="Sair" aria-label="Sair">
+          <LogoutButton type="button" onClick={pedirSaida} title="Sair" aria-label="Sair">
             <LogOut size={ICONE.md} strokeWidth={ICONE_STROKE} />
           </LogoutButton>
         </NavFooter>
       )}
+      <ConfirmModal
+        open={confirmarSaida}
+        title="Sair da conta"
+        message="Tem certeza que deseja sair? Você precisará entrar novamente."
+        confirmLabel="Sim, sair"
+        cancelLabel="Continuar aqui"
+        confirmVariant="perigo"
+        onConfirm={sair}
+        onCancel={() => setConfirmarSaida(false)}
+      />
     </Section>
   );
 }

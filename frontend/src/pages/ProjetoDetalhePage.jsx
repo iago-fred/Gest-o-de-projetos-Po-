@@ -10,6 +10,7 @@ import {
   Circle,
   ClipboardList,
   FileCheck2,
+  Minus,
   Pencil,
   Plus,
   Tag,
@@ -654,19 +655,11 @@ export default function ProjetoDetalhePage() {
     }
   }
 
-  async function editarRevisao(tag) {
+  async function alterarRevisao(tag, delta) {
     if (!gerenciar || salvandoTag) return;
     const atual = Number(tag.numero) || 1;
-    const resposta = window.prompt(
-      `Número da revisão (atual R${String(atual).padStart(2, "0")}):`,
-      String(atual)
-    );
-    if (resposta === null) return;
-    const numero = Number(resposta);
-    if (!Number.isInteger(numero) || numero < 1) {
-      setErroTag("Informe um número de revisão inteiro e maior que zero.");
-      return;
-    }
+    const numero = atual + delta;
+    if (numero < 1) return;
     setErroTag("");
     setSalvandoTag(true);
     try {
@@ -913,15 +906,31 @@ export default function ProjetoDetalhePage() {
                     {gerenciar && (
                       <>
                         {tag.tipo === "revisao" && (
-                          <TagRemover
-                            type="button"
-                            onClick={() => editarRevisao(tag)}
-                            disabled={salvandoTag || marcado || cancelado}
-                            aria-label={`Editar número da ${tag.label}`}
-                            title="Editar número da revisão"
-                          >
-                            <Pencil size={10} />
-                          </TagRemover>
+                          <>
+                            <TagRemover
+                              type="button"
+                              onClick={() => alterarRevisao(tag, -1)}
+                              disabled={
+                                salvandoTag ||
+                                marcado ||
+                                cancelado ||
+                                (Number(tag.numero) || 1) <= 1
+                              }
+                              aria-label={`Diminuir ${tag.label}`}
+                              title="Diminuir revisão"
+                            >
+                              <Minus size={10} />
+                            </TagRemover>
+                            <TagRemover
+                              type="button"
+                              onClick={() => alterarRevisao(tag, 1)}
+                              disabled={salvandoTag || marcado || cancelado}
+                              aria-label={`Aumentar ${tag.label}`}
+                              title="Aumentar revisão"
+                            >
+                              <Plus size={10} />
+                            </TagRemover>
+                          </>
                         )}
                         <TagRemover
                           type="button"
