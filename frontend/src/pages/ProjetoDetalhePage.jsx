@@ -188,6 +188,12 @@ const Datas = styled.span`
   }
 `;
 
+const ResponsavelTarefa = styled.span`
+  font-size: 0.76rem;
+  color: ${({ $faltando }) => ($faltando ? "var(--danger)" : "var(--text-secondary)")};
+  white-space: nowrap;
+`;
+
 const PessoaLista = styled.ul`
   list-style: none;
   display: flex;
@@ -586,6 +592,13 @@ export default function ProjetoDetalhePage() {
                       )}
                     </Check>
                     <TarefaTexto $marcada={tarefa.concluida}>{tarefa.titulo}</TarefaTexto>
+                    {tarefa.responsavelId ? (
+                      <ResponsavelTarefa title="Responsável pela tarefa">
+                        {nomeDe(tarefa.responsavelId)}
+                      </ResponsavelTarefa>
+                    ) : (
+                      <ResponsavelTarefa $faltando>sem responsável</ResponsavelTarefa>
+                    )}
                     {tarefa.prazo ? (
                       <Datas $atrasada={!tarefa.concluida && prazoVencido(tarefa.prazo)}>
                         até {formatarData(tarefa.prazo)}

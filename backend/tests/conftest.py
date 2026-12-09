@@ -97,9 +97,9 @@ def world(client, auth):
     item = client.post(
         f"/projects/{p1}/checklist", json={"approval_body_id": body, "title": "Memorial"}, headers=g
     ).json()["id"]
-    task = client.post(f"/projects/{p1}/tasks", json={"title": "Protocolar"}, headers=g).json()[
-        "id"
-    ]
+    task = client.post(
+        f"/projects/{p1}/tasks", json={"title": "Protocolar", "assignee_id": ana}, headers=g
+    ).json()["id"]
     return SimpleNamespace(
         ana=ana, bruno=bruno, p1=p1, p2=p2, body=body, contact=contact, item=item, task=task
     )

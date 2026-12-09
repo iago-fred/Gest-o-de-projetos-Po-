@@ -111,3 +111,33 @@ def test_members_add_remove_and_validation(client, auth, world):
 
 def test_unknown_project_is_404(client, auth):
     assert client.get("/projects/9999", headers=auth("ana")).status_code == 404
+
+
+def test_gestor_completes_and_undoes_a_stage_but_collaborator_cannot(client, auth, world):
+    g, ana = auth("gestor"), auth("ana")
+    url = f"/projects/{world.p1}"
+
+    def etapa(headers, nome="viabilidade"):
+        stages = client.get(url, headers=headers).json()["stages"]
+        return next(row for row in stages if row["stage"] == nome)
+
+    concluida = client.patch(
+        url, json={"stages": [{"stage": "viabilidade", "completed_at": "2030-02-01"}]}, headers=g
+    )
+    assert concluida.status_code == 200
+    assert etapa(g)["completed_at"] == "2030-02-01"
+
+    # Colaborador membro do projeto (Ana) não conclui nem desfaz etapa.
+    for corpo in ({"completed_at": None}, {"completed_at": "2030-03-01"}):
+        resposta = client.patch(
+            url, json={"stages": [{"stage": "viabilidade", **corpo}]}, headers=ana
+        )
+        assert resposta.status_code == 403
+    assert etapa(g)["completed_at"] == "2030-02-01"
+
+    # Gestor desfaz.
+    desfeita = client.patch(
+        url, json={"stages": [{"stage": "viabilidade", "completed_at": None}]}, headers=g
+    )
+    assert desfeita.status_code == 200
+    assert etapa(g)["completed_at"] is None

@@ -125,3 +125,15 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 - **Nomes na equipe:** a página de detalhe mostra os responsáveis/colaboradores completos para todos (é leitura). No modal, só o gestor seleciona.
 - **Tarefas:** ver "Permissões por papel" (checkbox para gestor e colaborador membro; criar/remover só gestor).
 - **Prazos por etapa:** as datas são visíveis para todos na timeline; a edição fica no modal do gestor.
+
+## Responsável pela tarefa (09/12/2026)
+- Cada tarefa tem `responsavelId` (API: `assignee_id`), obrigatório ao salvar. O gestor escolhe no formulário do projeto, num `select` que lista **só a equipe do próprio formulário** (responsáveis + colaboradores).
+- Remover alguém da equipe limpa o responsável das tarefas dele no formulário (`updateField`); o gestor precisa reatribuir antes de salvar. Sem equipe, "Adicionar tarefa" fica desabilitado.
+- O detalhe do projeto mostra o nome do responsável de cada tarefa ("sem responsável" para tarefas antigas).
+- O card do kanban continua sem tarefas/responsáveis (só o prazo da etapa).
+
+## Edição do projeto só vale ao salvar (09/12/2026)
+- Tudo no formulário do projeto (dados, equipe, prazos, tarefas, checklist de documentos e o checkbox de **etapa concluída**) altera apenas o estado local `form`. Nada vai para a API até o gestor clicar em **Salvar alterações** (`updatePedido` grava projeto, tarefas e documentos).
+- **Cancelar**, o X ou clicar fora do modal abrem o `ConfirmModal`; confirmando, o formulário é descartado sem gravar nada.
+- Concluir/desfazer etapa pelo checkbox é **só do gestor** (colaborador/sócio veem o checkbox desabilitado; a API também barra com 403). `concluidoEm` de cada etapa viaja em `form.prazosEtapas`; `updatePedido` envia o que está no formulário, então desmarcar desfaz de verdade.
+- Não crie funções que gravem na API a partir do formulário (ex.: o antigo toggle imediato de etapa/documento). As ações imediatas ficam na página de detalhe (checkbox de tarefa/documento) e no kanban.

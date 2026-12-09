@@ -112,6 +112,7 @@ function mapaProjeto(projeto) {
       titulo: tarefa.title,
       prazo: tarefa.due_date || "",
       concluida: tarefa.done,
+      responsavelId: tarefa.assignee_id != null ? String(tarefa.assignee_id) : "",
     })),
     etapas,
     docsConcluidos,
@@ -143,11 +144,13 @@ async function sincronizarTarefas(projetoId, atuais, desejadas) {
         title: tarefa.titulo,
         due_date: tarefa.prazo || null,
         done: Boolean(tarefa.concluida),
+        assignee_id: numeroOuNull(tarefa.responsavelId),
       });
     } else {
       const criada = await api.post(`/projects/${projetoId}/tasks`, {
         title: tarefa.titulo,
         due_date: tarefa.prazo || null,
+        assignee_id: numeroOuNull(tarefa.responsavelId),
       });
       if (tarefa.concluida) {
         await api.patch(`/projects/${projetoId}/tasks/${criada.id}`, { done: true });
@@ -196,7 +199,8 @@ export async function updatePedido(id, data) {
     responsavel_ids: idsNumericos(data.responsavelIds),
     colaborador_ids: idsNumericos(data.colaboradorIds),
     approval_body_ids: idsNumericos(data.orgaoIds),
-    stages: criarPayloadEtapas(normalizarEtapas(data.prazosEtapas), bruto.stages),
+    // O formulário é a fonte da verdade: etapa desmarcada (null) precisa ser desfeita de fato.
+    stages: criarPayloadEtapas(normalizarEtapas(data.prazosEtapas)),
   });
 
   await sincronizarTarefas(id, atual.tarefas, data.tarefas || []);
@@ -278,19 +282,6 @@ export async function cancelarPedido(id) {
   await api.patch(`/projects/${id}`, {
     completed_at: null,
     canceled_at: hojeISO(),
-  });
-  return carregarProjeto(id);
-}
-
-export async function alternarEtapaConcluida(id, etapaId) {
-  const bruto = await api.get(`/projects/${id}`);
-  const pedido = mapaProjeto(bruto);
-  if (pedido.canceladoEm || pedido.concluidoEm || !pedido.etapas[etapaId]) return pedido;
-
-  const etapas = normalizarEtapas(pedido.etapas);
-  etapas[etapaId].concluidoEm = etapas[etapaId].concluidoEm ? null : hojeISO();
-  await api.patch(`/projects/${id}`, {
-    stages: criarPayloadEtapas(etapas, bruto.stages),
   });
   return carregarProjeto(id);
 }

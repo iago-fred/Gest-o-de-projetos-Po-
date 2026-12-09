@@ -29,7 +29,7 @@ Todos os usuários autenticados **leem tudo**. Na escrita:
 
 | Ação | Gestor | Sócio / Colaborador |
 |---|---|---|
-| Criar, editar e excluir tarefa | ✅ qualquer projeto | ❌ |
+| Criar, editar (inclui o responsável) e excluir tarefa | ✅ qualquer projeto | ❌ |
 | Marcar/desmarcar o checkbox de uma tarefa | ✅ qualquer projeto | ✅ só onde é membro |
 | Marcar/desmarcar item do checklist de documentos dos órgãos | ✅ qualquer projeto | ✅ só onde é membro |
 | Criar, renomear e excluir itens do checklist | ✅ | ❌ |

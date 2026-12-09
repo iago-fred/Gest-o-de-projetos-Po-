@@ -32,8 +32,6 @@ import {
 import { mensagemDeErro } from "../utils/erros";
 import {
   ETAPAS,
-  alternarDocumentoConcluido,
-  alternarEtapaConcluida,
   cancelarPedido,
   concluirPedido,
   createPedido,
@@ -41,7 +39,6 @@ import {
   listPedidos,
   moverPedido,
   reabrirPedido,
-  toggleTarefaPedido,
   updatePedido,
 } from "../services/projetosService";
 import { listContatos } from "../services/contatosService";
@@ -506,6 +503,7 @@ const DateInput = styled.input`
 
 const TarefaRow = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 `;
@@ -514,7 +512,7 @@ const TarefaCheck = styled.label`
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  flex: 1;
+  flex: 1 1 200px;
   min-width: 0;
 
   input {
@@ -522,6 +520,28 @@ const TarefaCheck = styled.label`
     height: 16px;
     accent-color: var(--azul);
     flex-shrink: 0;
+  }
+`;
+
+const TarefaResponsavel = styled.select`
+  width: 170px;
+  flex-shrink: 0;
+  padding: 8px 8px;
+  border: 1px solid ${({ $faltando }) => ($faltando ? "var(--danger)" : "#c9c4b4")};
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+
+  &:focus {
+    border-color: var(--azul);
+    outline: 2px solid rgba(14, 65, 148, 0.15);
+  }
+
+  &:disabled {
+    background-color: transparent;
+    color: var(--text-secondary);
   }
 `;
 
@@ -820,6 +840,7 @@ function formInicial() {
     prazosEtapas[etapa.id] = {
       inicio: somarDias(hojeISO(), indice * 30),
       fim: somarDias(hojeISO(), indice * 30 + 29),
+      concluidoEm: null,
     };
   });
   return {
@@ -839,7 +860,11 @@ function formDoPedido(pedido) {
   const prazosEtapas = {};
   ETAPAS.forEach((etapa) => {
     const prazo = pedido.etapas[etapa.id] || {};
-    prazosEtapas[etapa.id] = { inicio: prazo.inicio || "", fim: prazo.fim || "" };
+    prazosEtapas[etapa.id] = {
+      inicio: prazo.inicio || "",
+      fim: prazo.fim || "",
+      concluidoEm: prazo.concluidoEm || null,
+    };
   });
   return {
     nome: pedido.nome,
@@ -971,7 +996,19 @@ export default function ProjetosPage() {
   }
 
   function updateField(campo, valor) {
-    setForm((prev) => ({ ...prev, [campo]: valor }));
+    setForm((prev) => {
+      const proximo = { ...prev, [campo]: valor };
+      if (campo === "responsavelIds" || campo === "colaboradorIds") {
+        // Quem saiu da equipe deixa de poder ser responsável por tarefas: o gestor reatribui.
+        const equipe = new Set([...proximo.responsavelIds, ...proximo.colaboradorIds]);
+        proximo.tarefas = proximo.tarefas.map((tarefa) =>
+          tarefa.responsavelId && !equipe.has(tarefa.responsavelId)
+            ? { ...tarefa, responsavelId: "" }
+            : tarefa
+        );
+      }
+      return proximo;
+    });
   }
 
   function updatePrazo(etapaId, campo, valor) {
@@ -992,6 +1029,7 @@ export default function ProjetosPage() {
     const prazosEtapas = { ...prev.prazosEtapas };
     ETAPAS.forEach((etapa, indice) => {
       prazosEtapas[etapa.id] = {
+        ...prazosEtapas[etapa.id],
         inicio: blocos[indice].inicio,
         fim: blocos[indice].fim,
       };
@@ -1023,42 +1061,26 @@ export default function ProjetosPage() {
   function adicionarTarefa() {
     setForm((prev) => ({
       ...prev,
-      tarefas: [...prev.tarefas, { titulo: "", prazo: "", concluida: false }],
+      tarefas: [...prev.tarefas, { titulo: "", prazo: "", concluida: false, responsavelId: "" }],
     }));
   }
 
-  async function alternarTarefa(indice, valor) {
+  // Tudo que o gestor mexe no formulário fica só no estado local: nada vai para a API até
+  // clicar em "Salvar alterações". Cancelar ou clicar fora descarta o formulário inteiro.
+  function alternarTarefa(indice, valor) {
     if (!gerenciar) return;
-    const tarefa = form.tarefas[indice];
-    if (gerenciar || !editingId || !tarefa || !tarefa.id) {
-      alterarTarefa(indice, "concluida", valor);
-      return;
-    }
-    const atualizado = await toggleTarefaPedido(editingId, tarefa.id);
-    if (!atualizado) return;
-    setPedidos((prev) => prev.map((item) => (item.id === atualizado.id ? atualizado : item)));
+    alterarTarefa(indice, "concluida", valor);
+  }
+
+  function alternarDocumento(chave) {
+    if (!gerenciar) return;
     setForm((prev) => ({
       ...prev,
-      tarefas: atualizado.tarefas.map((tarefaAtual) => ({ ...tarefaAtual })),
+      docsConcluidos: {
+        ...prev.docsConcluidos,
+        [chave]: !prev.docsConcluidos[chave],
+      },
     }));
-  }
-
-  async function alternarDocumento(chave) {
-    if (!gerenciar) return;
-    if (!editingId) {
-      setForm((prev) => ({
-        ...prev,
-        docsConcluidos: {
-          ...prev.docsConcluidos,
-          [chave]: !prev.docsConcluidos[chave],
-        },
-      }));
-      return;
-    }
-    const atualizado = await alternarDocumentoConcluido(editingId, chave);
-    if (!atualizado) return;
-    setPedidos((prev) => prev.map((item) => (item.id === atualizado.id ? atualizado : item)));
-    setForm((prev) => ({ ...prev, docsConcluidos: { ...atualizado.docsConcluidos } }));
   }
 
   function alterarTarefa(indice, campo, valor) {
@@ -1114,6 +1136,14 @@ export default function ProjetosPage() {
     const tarefaSemTitulo = form.tarefas.find((tarefa) => !tarefa.titulo.trim());
     if (tarefaSemTitulo) {
       setErro("Toda tarefa precisa de uma descrição.");
+      return;
+    }
+
+    const tarefaSemResponsavel = form.tarefas.find((tarefa) => !tarefa.responsavelId);
+    if (tarefaSemResponsavel) {
+      setErro(
+        `Escolha quem fica responsável pela tarefa "${tarefaSemResponsavel.titulo}" (só aparecem as pessoas da equipe do projeto).`
+      );
       return;
     }
 
@@ -1174,11 +1204,21 @@ export default function ProjetosPage() {
     setConcluirTarget(null);
   }
 
-  async function alternarEtapa(etapaId) {
+  // Concluir/desfazer uma etapa (só gestor). Fica no formulário até salvar; ao marcar de novo uma
+  // etapa que já estava concluída, volta a data original em vez de "hoje".
+  function alternarEtapa(etapaId) {
     if (!editingId || !gerenciar) return;
-    const atualizado = await alternarEtapaConcluida(editingId, etapaId);
-    if (!atualizado) return;
-    setPedidos((prev) => prev.map((item) => (item.id === atualizado.id ? atualizado : item)));
+    const dataOriginal = pedidoEmEdicao?.etapas[etapaId]?.concluidoEm || hojeISO();
+    setForm((prev) => {
+      const atual = prev.prazosEtapas[etapaId] || {};
+      return {
+        ...prev,
+        prazosEtapas: {
+          ...prev.prazosEtapas,
+          [etapaId]: { ...atual, concluidoEm: atual.concluidoEm ? null : dataOriginal },
+        },
+      };
+    });
   }
 
   async function handleReabrir(pedido) {
@@ -1245,6 +1285,10 @@ export default function ProjetosPage() {
     id: usuario.id,
     label: usuario.nome,
   }));
+
+  // Responsável pela tarefa: só quem está na equipe (responsáveis + colaboradores) do formulário.
+  const equipeIds = [...form.responsavelIds, ...form.colaboradorIds];
+  const opcoesResponsaveisTarefa = opcoesUsuarios.filter((opcao) => equipeIds.includes(opcao.id));
 
   // Só o gestor enxerga os nomes de quem NÃO está selecionado.
   function opcoesVisiveis(opcoes, selecionados) {
@@ -1335,9 +1379,8 @@ export default function ProjetosPage() {
             <TimelineComRotulos>
               <Timeline>
                 {ETAPAS.map((etapa) => {
-                  const prazoSalvo = (pedidoEmEdicao && pedidoEmEdicao.etapas[etapa.id]) || {};
                   const prazoForm = form.prazosEtapas[etapa.id] || {};
-                  const estado = prazoSalvo.concluidoEm
+                  const estado = prazoForm.concluidoEm
                     ? "concluida"
                     : pedidoEmEdicao && pedidoEmEdicao.etapaAtual === etapa.id
                       ? "atual"
@@ -1345,7 +1388,7 @@ export default function ProjetosPage() {
                   const detalhe = [
                     prazoForm.inicio ? `início ${formatarData(prazoForm.inicio)}` : "",
                     prazoForm.fim ? `término ${formatarData(prazoForm.fim)}` : "",
-                    prazoSalvo.concluidoEm ? `concluída em ${formatarData(prazoSalvo.concluidoEm)}` : "",
+                    prazoForm.concluidoEm ? `concluída em ${formatarData(prazoForm.concluidoEm)}` : "",
                   ]
                     .filter(Boolean)
                     .join(" · ");
@@ -1357,8 +1400,6 @@ export default function ProjetosPage() {
               <TimelineRotulos>
                 {ETAPAS.map((etapa) => {
                   const prazoForm = form.prazosEtapas[etapa.id] || {};
-                  const prazoSalvo =
-                    (pedidoEmEdicao && pedidoEmEdicao.etapas[etapa.id]) || {};
                   const atual = Boolean(
                     pedidoEmEdicao && pedidoEmEdicao.etapaAtual === etapa.id
                   );
@@ -1368,15 +1409,24 @@ export default function ProjetosPage() {
                       <RotuloData>
                         {dataCurta(prazoForm.inicio)} – {dataCurta(prazoForm.fim)}
                       </RotuloData>
-                      {prazoSalvo.concluidoEm && (
-                        <RotuloConcluida>✓ {dataCurta(prazoSalvo.concluidoEm)}</RotuloConcluida>
+                      {prazoForm.concluidoEm && (
+                        <RotuloConcluida>✓ {dataCurta(prazoForm.concluidoEm)}</RotuloConcluida>
                       )}
                       <EtapaCheck>
                         <input
                           type="checkbox"
-                          checked={Boolean(prazoSalvo.concluidoEm)}
+                          checked={Boolean(prazoForm.concluidoEm)}
                           onChange={() => alternarEtapa(etapa.id)}
-                          disabled={!gerenciar || !pedidoEmEdicao}
+                          disabled={
+                            !gerenciar ||
+                            !pedidoEmEdicao ||
+                            Boolean(pedidoEmEdicao.concluidoEm || pedidoEmEdicao.canceladoEm)
+                          }
+                          title={
+                            gerenciar
+                              ? "Marcar/desmarcar (vale ao salvar)"
+                              : "Só o gestor conclui etapas"
+                          }
                           aria-label={`Concluir etapa ${etapa.nome}`}
                         />
                         concluída
@@ -1505,6 +1555,23 @@ export default function ProjetosPage() {
                     disabled={!gerenciar}
                   />
                 </TarefaCheck>
+                <TarefaResponsavel
+                  aria-label="Responsável pela tarefa"
+                  title="Responsável pela tarefa"
+                  value={tarefa.responsavelId || ""}
+                  onChange={(e) => alterarTarefa(indice, "responsavelId", e.target.value)}
+                  disabled={!gerenciar}
+                  $faltando={gerenciar && !tarefa.responsavelId}
+                >
+                  <option value="">
+                    {opcoesResponsaveisTarefa.length === 0 ? "Sem equipe" : "Responsável…"}
+                  </option>
+                  {opcoesResponsaveisTarefa.map((opcao) => (
+                    <option key={opcao.id} value={opcao.id}>
+                      {opcao.label}
+                    </option>
+                  ))}
+                </TarefaResponsavel>
                 <TarefaData
                   type="date"
                   aria-label="Prazo da tarefa"
@@ -1526,11 +1593,27 @@ export default function ProjetosPage() {
             ))}
             {gerenciar && (
               <div>
-                <Button type="button" variant="secondary" size="sm" onClick={adicionarTarefa}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={adicionarTarefa}
+                  disabled={equipeIds.length === 0}
+                  title={
+                    equipeIds.length === 0
+                      ? "Selecione os responsáveis ou colaboradores do projeto primeiro"
+                      : undefined
+                  }
+                >
                   <Plus size={ICONE.sm} />
                   Adicionar tarefa
                 </Button>
               </div>
+            )}
+            {gerenciar && equipeIds.length === 0 && (
+              <small>
+                Selecione a equipe do projeto (acima) para poder atribuir responsáveis às tarefas.
+              </small>
             )}
           </Section>
 

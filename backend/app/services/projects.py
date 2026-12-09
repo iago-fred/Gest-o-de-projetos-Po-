@@ -1,4 +1,4 @@
-from sqlalchemy import delete, insert, select
+from sqlalchemy import delete, insert, select, update
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import InvalidReferenceError
@@ -10,6 +10,7 @@ from app.models import (
     Project,
     ProjectStage,
     Stage,
+    Task,
     project_members,
 )
 from app.schemas.project import ProjectCreate, ProjectStageIn, ProjectUpdate
@@ -113,6 +114,9 @@ def remove_member(db: Session, project: Project, user_id: int) -> Project:
             project_members.c.user_id == user_id,
         )
     )
+    _liberar_tarefas_de_quem_saiu(
+        db, project, keep_ids=[m.id for m in project.members if m.id != user_id]
+    )
     db.commit()
     db.expire(project)
     return project
@@ -148,6 +152,23 @@ def _definir_equipe(
     ]
     if linhas:
         db.execute(insert(project_members), linhas)
+    _liberar_tarefas_de_quem_saiu(db, project, keep_ids=[*responsavel_ids, *colaborador_ids])
+
+
+def _liberar_tarefas_de_quem_saiu(db: Session, project: Project, keep_ids: list[int]) -> None:
+    """Tarefas de quem deixou a equipe ficam sem responsável (o gestor reatribui).
+
+    Sem isso a tarefa continuaria apontando para alguém que não participa do projeto.
+    """
+    db.execute(
+        update(Task)
+        .where(
+            Task.project_id == project.id,
+            Task.assignee_id.is_not(None),
+            Task.assignee_id.not_in(set(keep_ids)),
+        )
+        .values(assignee_id=None)
+    )
 
 
 def _sincronizar_checklist(db: Session, project: Project, body_ids: list[int]) -> None:

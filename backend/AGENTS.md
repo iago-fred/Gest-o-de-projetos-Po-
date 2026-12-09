@@ -71,7 +71,7 @@ Escrita:
 
 | Ação | Gestor | Sócio / Colaborador |
 |---|---|---|
-| Criar, editar (título/prazo) e excluir tarefa | qualquer projeto | **não** |
+| Criar, editar (título/prazo/responsável) e excluir tarefa | qualquer projeto | **não** |
 | Marcar/desmarcar o checkbox da tarefa (`done`) | qualquer projeto | só onde é **membro** |
 | Marcar/desmarcar item do checklist (`done`) | qualquer projeto | só onde é **membro** |
 | Criar, renomear e excluir itens do checklist | sim | **não** |
@@ -99,6 +99,16 @@ Regras que **não** podem ser quebradas:
    ao projeto da URL (ver `_get_task`); senão dá para burlar a checagem trocando o id.
 6. O **papel e o status do usuário vêm do banco a cada requisição**, não do token. Não
    coloque role/permissões dentro do JWT.
+
+## Responsável pela tarefa
+
+- Toda tarefa **nova** exige `assignee_id` (422 sem ele) e o responsável precisa ser **membro ativo
+  da equipe do projeto** (responsáveis + colaboradores). A regra está em `services/tasks.py`
+  (`_check_assignee`) e vale também no `PATCH`; o `PATCH` não aceita `null` (só trocar).
+- A coluna é anulável: tarefas antigas ficam sem responsável até o gestor atribuir. Quem sai da
+  equipe (`remove_member` ou troca de equipe em `update_project`) deixa suas tarefas **sem
+  responsável** (`_liberar_tarefas_de_quem_saiu`), nunca apontando para quem não participa.
+- Escolher/trocar o responsável é só do gestor (não está em `MEMBER_EDITABLE_TASK_FIELDS`).
 
 ## Autenticação
 

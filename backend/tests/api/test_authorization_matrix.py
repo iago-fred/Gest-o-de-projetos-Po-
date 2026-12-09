@@ -72,12 +72,21 @@ FORBIDDEN_FOR_MEMBERS = {
     "editar usuário": lambda w: ("PATCH", f"/users/{w.ana}", {"role": "gestor"}),
     "desativar usuário": lambda w: ("DELETE", f"/users/{w.ana}", None),
     # projeto onde a Ana NÃO é membro (p2):
-    "criar tarefa em projeto alheio": lambda w: ("POST", f"/projects/{w.p2}/tasks", {"title": "x"}),
+    "criar tarefa em projeto alheio": lambda w: (
+        "POST",
+        f"/projects/{w.p2}/tasks",
+        {"title": "x", "assignee_id": w.bruno},
+    ),
     # mesmo no próprio projeto, criar/editar/excluir tarefa é só do gestor:
     "criar tarefa no próprio projeto": lambda w: (
         "POST",
         f"/projects/{w.p1}/tasks",
-        {"title": "x"},
+        {"title": "x", "assignee_id": w.ana},
+    ),
+    "trocar responsável da tarefa": lambda w: (
+        "PATCH",
+        f"/projects/{w.p1}/tasks/{w.task}",
+        {"assignee_id": w.ana},
     ),
     "editar título de tarefa": lambda w: (
         "PATCH",

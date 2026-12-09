@@ -9,7 +9,7 @@ Escrita:
   * Gestor escreve em tudo.
   * Sócio e colaborador têm as MESMAS permissões na API. Nos projetos dos quais são
     membros, podem apenas marcar/desmarcar o checkbox de tarefas e de itens do
-    checklist. Criar, editar (título/prazo) e excluir tarefa é exclusivo do gestor.
+    checklist. Criar, editar (título/prazo/responsável) e excluir tarefa é exclusivo do gestor.
   * Todo o resto (projeto, membros, órgãos, contatos, usuários, itens de checklist)
     é exclusivo do gestor.
 """
