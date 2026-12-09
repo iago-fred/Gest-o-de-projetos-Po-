@@ -937,6 +937,8 @@ export default function ProjetosPage() {
   const [erroCarregar, setErroCarregar] = useState("");
   const [tentativa, setTentativa] = useState(0);
   const arrastandoRef = useRef(null);
+  const arrastouRef = useRef(false);
+  const cliqueRef = useRef(null);
 
   // A página de detalhes manda `?editar=<id>&voltar=<id>` quando o gestor clica em "Editar projeto".
   const editarPendenteRef = useRef(searchParams.get("editar"));
@@ -1312,6 +1314,7 @@ export default function ProjetosPage() {
   }
 
   function iniciarArrasto(event, pedido) {
+    arrastouRef.current = true;
     arrastandoRef.current = pedido.id;
     setArrastandoId(pedido.id);
     event.dataTransfer.effectAllowed = "move";
@@ -1322,6 +1325,29 @@ export default function ProjetosPage() {
     arrastandoRef.current = null;
     setArrastandoId(null);
     setColunaAlvo(null);
+    // O mouseup do clique simples chega depois do dragend; libera no próximo tick.
+    setTimeout(() => {
+      arrastouRef.current = false;
+    }, 0);
+  }
+
+  function pressionarCard(event, pedido) {
+    if (event.button !== 0) return;
+    cliqueRef.current = {
+      id: pedido.id,
+      x: event.clientX,
+      y: event.clientY,
+    };
+  }
+
+  function soltarCard(event, pedido) {
+    if (event.button !== 0) return;
+    const inicio = cliqueRef.current;
+    cliqueRef.current = null;
+    if (!inicio || inicio.id !== pedido.id || arrastouRef.current) return;
+    if (event.target.closest("button, a, input, select, textarea")) return;
+    const distancia = Math.hypot(event.clientX - inicio.x, event.clientY - inicio.y);
+    if (distancia <= 6) abrirDetalhe(pedido);
   }
 
   async function soltarNaColuna(event, etapaId) {
@@ -1995,6 +2021,8 @@ export default function ProjetosPage() {
                       key={pedido.id}
                       draggable={gerenciar}
                       $arrastando={arrastandoId === pedido.id}
+                      onMouseDown={(event) => pressionarCard(event, pedido)}
+                      onMouseUp={(event) => soltarCard(event, pedido)}
                       onDragStart={(event) => {
                         if (gerenciar) iniciarArrasto(event, pedido);
                       }}
@@ -2057,17 +2085,9 @@ export default function ProjetosPage() {
                         )}
                       </CardMeta>
 
-                      <CardFooter>
-                        <FooterActions>
-                          <IconButton
-                            type="button"
-                            onClick={() => abrirDetalhe(pedido)}
-                            aria-label={`Abrir ${pedido.nome}`}
-                            title="Visualizar"
-                          >
-                            <Eye size={ICONE.sm} />
-                          </IconButton>
-                          {gerenciar && (
+                      {gerenciar && (
+                        <CardFooter>
+                          <FooterActions>
                             <IconButton
                               type="button"
                               tom="perigo"
@@ -2077,28 +2097,28 @@ export default function ProjetosPage() {
                             >
                               <Trash2 size={ICONE.sm} />
                             </IconButton>
+                          </FooterActions>
+                          {temProxima ? (
+                            <IconButton
+                              type="button"
+                              onClick={() => avancarEtapa(pedido)}
+                              aria-label={`Avançar ${pedido.nome} para a próxima etapa`}
+                              title="Avançar etapa"
+                            >
+                              <ChevronRight size={ICONE.sm} />
+                            </IconButton>
+                          ) : (
+                            <IconButton
+                              type="button"
+                              onClick={() => setConcluirTarget(pedido)}
+                              aria-label={`Concluir ${pedido.nome}`}
+                              title="Concluir projeto"
+                            >
+                              <CheckCircle2 size={ICONE.sm} />
+                            </IconButton>
                           )}
-                        </FooterActions>
-                        {!gerenciar ? null : temProxima ? (
-                          <IconButton
-                            type="button"
-                            onClick={() => avancarEtapa(pedido)}
-                            aria-label={`Avançar ${pedido.nome} para a próxima etapa`}
-                            title="Avançar etapa"
-                          >
-                            <ChevronRight size={ICONE.sm} />
-                          </IconButton>
-                        ) : (
-                          <IconButton
-                            type="button"
-                            onClick={() => setConcluirTarget(pedido)}
-                            aria-label={`Concluir ${pedido.nome}`}
-                            title="Concluir projeto"
-                          >
-                            <CheckCircle2 size={ICONE.sm} />
-                          </IconButton>
-                        )}
-                      </CardFooter>
+                        </CardFooter>
+                      )}
                     </CardItem>
                   );
                 })}
