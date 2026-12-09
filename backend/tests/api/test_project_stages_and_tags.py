@@ -114,3 +114,36 @@ def test_pause_tag_extends_deadline_and_revision_increments(client, auth):
         f"/projects/{projeto['id']}/tags/{tag_suspenso['id']}", headers=g
     ).json()
     assert encerrada["pause_days"] >= 1
+
+
+def test_revision_number_can_be_corrected_and_undo_an_accidental_click(client, auth):
+    g, ana = auth("gestor"), auth("ana")
+    projeto = client.post("/projects", json={"name": "Revisão"}, headers=g).json()
+
+    client.post(f"/projects/{projeto['id']}/tags", json={"kind": "revisao"}, headers=g)
+    r02 = client.post(f"/projects/{projeto['id']}/tags", json={"kind": "revisao"}, headers=g).json()
+    ativa = next(tag for tag in r02["tags"] if tag["active"])
+    assert ativa["number"] == 2
+
+    # Corrigir R02 -> R03.
+    corrigida = client.patch(
+        f"/projects/{projeto['id']}/tags/{ativa['id']}", json={"number": 3}, headers=g
+    ).json()
+    ativa = next(tag for tag in corrigida["tags"] if tag["active"])
+    assert ativa["number"] == 3
+
+    # Voltar para R01 = desfazer o clique: R03 some e R01 volta a ficar ativa.
+    desfeita = client.patch(
+        f"/projects/{projeto['id']}/tags/{ativa['id']}", json={"number": 1}, headers=g
+    ).json()
+    ativas = [tag for tag in desfeita["tags"] if tag["active"]]
+    assert len(ativas) == 1
+    assert ativas[0]["number"] == 1
+    assert [tag["number"] for tag in desfeita["tags"]] == [1]
+
+    assert (
+        client.patch(
+            f"/projects/{projeto['id']}/tags/{ativa['id']}", json={"number": 2}, headers=ana
+        ).status_code
+        == 403
+    )

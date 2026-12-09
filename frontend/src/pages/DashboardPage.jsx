@@ -55,11 +55,12 @@ const Hero = styled.section`
   }
 
   &::before {
-    width: 280px;
-    height: 280px;
-    right: -60px;
-    top: -120px;
+    width: 360px;
+    height: 360px;
+    left: calc(var(--hero-x, 80%) - 180px);
+    top: calc(var(--hero-y, 10%) - 180px);
     background: radial-gradient(circle, rgba(230, 138, 22, 0.32), transparent 65%);
+    transition: left 0.18s ease-out, top 0.18s ease-out;
   }
 
   &::after {
@@ -723,6 +724,20 @@ export default function DashboardPage() {
   }, [pedidosVisiveis, contatos, eventos, usuarios, hoje, restrito, user]);
 
   const primeiroNome = (user?.name || "").split(" ")[0] || "olá";
+
+  function moverBrilho(event) {
+    const area = event.currentTarget.getBoundingClientRect();
+    if (!area.width || !area.height) return;
+    const x = Math.max(0, Math.min(100, ((event.clientX - area.left) / area.width) * 100));
+    const y = Math.max(0, Math.min(100, ((event.clientY - area.top) / area.height) * 100));
+    event.currentTarget.style.setProperty("--hero-x", `${x}%`);
+    event.currentTarget.style.setProperty("--hero-y", `${y}%`);
+  }
+
+  function sairBrilho(event) {
+    event.currentTarget.style.removeProperty("--hero-x");
+    event.currentTarget.style.removeProperty("--hero-y");
+  }
   const dataLonga = new Date().toLocaleDateString("pt-BR", {
     weekday: "long",
     day: "2-digit",
@@ -750,7 +765,7 @@ export default function DashboardPage() {
 
   return (
     <PageStack>
-      <Hero>
+      <Hero onMouseMove={moverBrilho} onMouseLeave={sairBrilho}>
         <HeroConteudo>
           <Saudacao>Olá, {primeiroNome}</Saudacao>
           <HeroTitulo>Visão geral do escritório</HeroTitulo>

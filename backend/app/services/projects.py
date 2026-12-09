@@ -195,6 +195,43 @@ def remove_tag(db: Session, project: Project, tag_id: int) -> Project:
     return project
 
 
+def update_tag_number(db: Session, project: Project, tag_id: int, number: int) -> Project:
+    """Corrige o número de uma revisão ativa.
+
+    Se o gestor clicou em R02 sem querer, pode voltar para R01: a tag R02 é
+    removida e a R01 anterior é reaberta. Isso preserva o histórico sem deixar
+    duas revisões com o mesmo número.
+    """
+    tag = next((item for item in project.tags if item.id == tag_id), None)
+    if tag is None:
+        raise NotFoundError("Tag não encontrada")
+    if tag.kind != ProjectTagKind.REVISAO:
+        raise BusinessRuleError("Só a tag de revisão pode ter o número editado")
+    if not tag.active:
+        raise BusinessRuleError("Só é possível editar a revisão ativa")
+
+    conflitante = next(
+        (
+            item
+            for item in project.tags
+            if item.id != tag.id and item.kind == ProjectTagKind.REVISAO and item.number == number
+        ),
+        None,
+    )
+    if conflitante is not None:
+        if conflitante.active:
+            raise BusinessRuleError("Já existe uma revisão ativa com esse número")
+        # Voltar para uma revisão anterior = desfazer o clique acidental.
+        conflitante.ended_at = None
+        db.delete(tag)
+    else:
+        tag.number = number
+
+    db.commit()
+    db.expire(project)
+    return project
+
+
 def _nome_do_cliente(db: Session, client_id: int) -> str:
     contact = db.get(Contact, client_id)
     if contact is None:

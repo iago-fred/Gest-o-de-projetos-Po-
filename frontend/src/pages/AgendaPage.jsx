@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Clock,
   Flag,
+  ListChecks,
   Pencil,
   Trash2,
   Users,
@@ -225,28 +226,21 @@ const Chip = styled.span`
   color: var(--text-secondary);
 
   ${({ $tom }) =>
-    $tom === "atual" &&
-    `
-    background-color: #e8eefb;
-    color: var(--azul);
-  `}
-
-  ${({ $tom }) =>
-    $tom === "atraso" &&
-    `
-    background-color: var(--danger-soft);
-    color: var(--danger);
-  `}
-
-  ${({ $tom }) =>
-    $tom === "concluida" &&
+    $tom === "evento" &&
     `
     background-color: var(--success-soft);
     color: var(--success);
   `}
 
   ${({ $tom }) =>
-    $tom === "evento" &&
+    $tom === "tarefa" &&
+    `
+    background-color: #e8eefb;
+    color: var(--azul);
+  `}
+
+  ${({ $tom }) =>
+    $tom === "etapa" &&
     `
     background-color: var(--accent-soft);
     color: var(--warning);
@@ -307,19 +301,21 @@ const Evento = styled.li`
   }
 
   ${({ $tom }) =>
-    $tom === "atraso" &&
-    `
-    border-left-color: var(--danger);
-  `}
-
-  ${({ $tom }) =>
-    $tom === "concluida" &&
+    $tom === "evento" &&
     `
     border-left-color: var(--success);
+    background-color: #f3fbf6;
   `}
 
   ${({ $tom }) =>
-    $tom === "evento" &&
+    $tom === "tarefa" &&
+    `
+    border-left-color: var(--azul);
+    background-color: #f5f8ff;
+  `}
+
+  ${({ $tom }) =>
+    $tom === "etapa" &&
     `
     border-left-color: var(--laranja);
     background-color: #fffaf1;
@@ -429,12 +425,10 @@ function chaveDia(ano, mes, dia) {
   return `${ano}-${String(mes + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
 }
 
-function tomDoEvento(evento, hoje) {
+function tomDoEvento(evento) {
   if (evento.tipo === "evento") return "evento";
-  if (evento.concluida) return "concluida";
-  if (evento.tipo === "fim" && evento.fim && evento.fim < hoje) return "atraso";
-  if (evento.etapaAtual) return "atual";
-  return "neutro";
+  if (evento.tipo === "tarefa") return "tarefa";
+  return "etapa";
 }
 
 function horaCurta(hora) {
@@ -555,6 +549,20 @@ export default function AgendaPage() {
             data: prazo.fim,
           });
         }
+      });
+      (pedido.tarefas || []).forEach((tarefa) => {
+        if (!tarefa.prazo) return;
+        lista.push({
+          pedidoId: pedido.id,
+          pedidoNome: pedido.nome,
+          cliente: cliente ? cliente.nome : "",
+          id: `${pedido.id}-tarefa-${tarefa.id}`,
+          tipo: "tarefa",
+          data: tarefa.prazo,
+          tarefaTitulo: tarefa.titulo,
+          tarefaConcluida: Boolean(tarefa.concluida),
+          responsavelId: tarefa.responsavelId || "",
+        });
       });
     });
     eventosEquipe.forEach((evento) => {
@@ -777,10 +785,9 @@ export default function AgendaPage() {
         </Resumo>
 
         <Legenda>
-          <LegendaItem $cor="#e8eefb">Etapa atual do projeto</LegendaItem>
-          <LegendaItem $cor="var(--accent-soft)">Compromisso da equipe</LegendaItem>
-          <LegendaItem $cor="var(--danger-soft)">Prazo vencido</LegendaItem>
-          <LegendaItem $cor="var(--success-soft)">Etapa concluída</LegendaItem>
+          <LegendaItem $cor="var(--success-soft)">Compromisso da equipe</LegendaItem>
+          <LegendaItem $cor="#e8eefb">Tarefa</LegendaItem>
+          <LegendaItem $cor="var(--accent-soft)">Etapa (início e prazo)</LegendaItem>
           <span>▸ início da etapa · sem prefixo = prazo (término)</span>
           {restrito && <span>Filtrado pelos seus projetos e compromissos.</span>}
         </Legenda>
@@ -828,18 +835,22 @@ export default function AgendaPage() {
                     {visiveis.map((evento) => (
                       <Chip
                         key={evento.id}
-                        $tom={tomDoEvento(evento, hoje)}
+                        $tom={tomDoEvento(evento)}
                         title={
                           evento.tipo === "evento"
                             ? `${evento.titulo} · ${intervaloHorario(evento)}`
-                            : `${evento.pedidoNome} · ${evento.etapaNome} · ${
-                                evento.tipo === "inicio" ? "início" : "prazo"
-                              } ${formatarData(evento.data)}`
+                            : evento.tipo === "tarefa"
+                              ? `Tarefa: ${evento.tarefaTitulo} · ${evento.pedidoNome} · ${formatarData(evento.data)}`
+                              : `${evento.pedidoNome} · ${evento.etapaNome} · ${
+                                  evento.tipo === "inicio" ? "início" : "prazo"
+                                } ${formatarData(evento.data)}`
                         }
                       >
                         {evento.tipo === "evento"
                           ? `${evento.horaInicio ? `${horaCurta(evento.horaInicio)} ` : ""}${evento.titulo}`
-                          : `${evento.tipo === "inicio" ? "▸ " : ""}${evento.etapaNome} · ${evento.pedidoNome}`}
+                          : evento.tipo === "tarefa"
+                            ? `Tarefa · ${evento.tarefaTitulo}`
+                            : `${evento.tipo === "inicio" ? "▸ " : ""}${evento.etapaNome} · ${evento.pedidoNome}`}
                       </Chip>
                     ))}
                     {restantes > 0 && <Mais>+{restantes} evento(s)</Mais>}
@@ -917,8 +928,30 @@ export default function AgendaPage() {
                       {evento.descricao && <EventoMeta>{evento.descricao}</EventoMeta>}
                       {evento.autor && <EventoMeta>Criado por {evento.autor}</EventoMeta>}
                     </Evento>
+                  ) : evento.tipo === "tarefa" ? (
+                    <Evento key={evento.id} $tom="tarefa">
+                      <strong>{evento.tarefaTitulo}</strong>
+                      <EventoMeta>
+                        <ListChecks size={ICONE.xs} />
+                        Tarefa · {evento.pedidoNome}
+                      </EventoMeta>
+                      {evento.responsavelId && (
+                        <EventoMeta>
+                          <Users size={ICONE.xs} />
+                          {usuarios.find((usuario) => usuario.id === evento.responsavelId)?.nome ||
+                            "—"}
+                        </EventoMeta>
+                      )}
+                      <EventoMeta>
+                        {evento.tarefaConcluida
+                          ? "Concluída"
+                          : evento.data < hoje
+                            ? `Vencida em ${formatarData(evento.data)}`
+                            : `Prazo: ${formatarData(evento.data)}`}
+                      </EventoMeta>
+                    </Evento>
                   ) : (
-                    <Evento key={evento.id} $tom={tomDoEvento(evento, hoje)}>
+                    <Evento key={evento.id} $tom="etapa">
                       <strong>{evento.pedidoNome}</strong>
                       <EventoMeta>
                         <Flag size={ICONE.xs} />

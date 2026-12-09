@@ -7,6 +7,7 @@ from app.schemas.project import (
     ProjectDetail,
     ProjectOut,
     ProjectTagCreate,
+    ProjectTagUpdate,
     ProjectUpdate,
 )
 from app.services import projects as project_service
@@ -57,6 +58,12 @@ def remove_member(user_id: int, project: ProjectForManagement, db: DB):
 def add_tag(payload: ProjectTagCreate, project: ProjectForManagement, db: DB):
     """Cria tag operacional. `revisao` avança R01 → R02 → R03 a cada chamada."""
     return project_service.add_tag(db, project, payload.kind)
+
+
+@router.patch("/{project_id}/tags/{tag_id}", response_model=ProjectDetail)
+def update_tag(tag_id: int, payload: ProjectTagUpdate, project: ProjectForManagement, db: DB):
+    """Corrige o número de uma revisão ativa (ex.: R02 → R01 após clique acidental)."""
+    return project_service.update_tag_number(db, project, tag_id, payload.number)
 
 
 @router.delete("/{project_id}/tags/{tag_id}", response_model=ProjectDetail)

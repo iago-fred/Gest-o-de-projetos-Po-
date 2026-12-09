@@ -1173,7 +1173,7 @@ export default function ProjetosPage() {
     event.preventDefault();
 
     if (!form.nome.trim()) {
-      setErro("Informe o nome do projeto/pedido.");
+      setErro("Informe o nome do projeto.");
       return;
     }
     if (!form.clienteId) {
@@ -1408,12 +1408,12 @@ export default function ProjetosPage() {
     <PageStack>
       <Card
         title="Projetos"
-        subtitle="Kanban por etapa — arraste os pedidos entre as colunas"
+        subtitle="Kanban por etapa — arraste os projetos entre as colunas"
         action={
           gerenciar ? (
             <Button onClick={abrirCriar}>
               <Plus size={ICONE.md} />
-              Criar pedido
+              Criar projeto
             </Button>
           ) : null
         }
@@ -1421,7 +1421,7 @@ export default function ProjetosPage() {
         <Resumo>
           <ResumoItem>
             <ListChecks size={ICONE.sm} />
-            <strong>{totalPedidos}</strong> pedido(s)
+            <strong>{totalPedidos}</strong> projeto(s)
           </ResumoItem>
           <ResumoItem>
             <AlertTriangle size={ICONE.sm} />
@@ -1445,7 +1445,7 @@ export default function ProjetosPage() {
       <Modal
         open={showForm}
         onClose={() => setShowConfirmCancel(true)}
-        title={editingId ? (gerenciar ? "Editar pedido" : "Detalhes do pedido") : "Criar pedido"}
+        title={editingId ? (gerenciar ? "Editar projeto" : "Detalhes do projeto") : "Criar projeto"}
         subtitle="Dados do projeto, equipe e prazos de cada etapa"
         maxWidth="820px"
       >
@@ -1530,7 +1530,7 @@ export default function ProjetosPage() {
           </Section>
 
           <Section>
-            <legend>Dados do pedido</legend>
+            <legend>Dados do projeto</legend>
             <Input
               label="Nome do projeto *"
               placeholder="Ex.: Residência Igatu"
@@ -1627,7 +1627,7 @@ export default function ProjetosPage() {
           <Section>
             <legend>Tarefas</legend>
             {form.tarefas.length === 0 && (
-              <small>Nenhuma tarefa ainda. Adicione as tarefas do pedido.</small>
+              <small>Nenhuma tarefa ainda. Adicione as tarefas do projeto.</small>
             )}
             {form.tarefas.map((tarefa, indice) => (
               <TarefaRow key={tarefa.id || `nova-${indice}`}>
@@ -1883,7 +1883,7 @@ export default function ProjetosPage() {
               {gerenciar ? "Cancelar" : "Fechar"}
             </Button>
             {gerenciar && (
-              <Button type="submit">{editingId ? "Salvar alterações" : "Criar pedido"}</Button>
+              <Button type="submit">{editingId ? "Salvar alterações" : "Criar projeto"}</Button>
             )}
           </FormActions>
         </Form>
@@ -1900,7 +1900,7 @@ export default function ProjetosPage() {
         title="Confirmar exclusão"
         message={
           deleteTarget
-            ? `Tem certeza que deseja excluir o pedido "${deleteTarget.nome}"?`
+            ? `Tem certeza que deseja excluir o projeto "${deleteTarget.nome}"?`
             : ""
         }
         confirmLabel="Sim, excluir"
@@ -1929,7 +1929,7 @@ export default function ProjetosPage() {
         title="Cancelar projeto"
         message={
           cancelarTarget
-            ? `Cancelar o pedido "${cancelarTarget.nome}"? Ele sai do kanban e vai para a lista de cancelados (dá pra reabrir depois).`
+            ? `Cancelar o projeto "${cancelarTarget.nome}"? Ele sai do kanban e vai para a lista de cancelados (dá pra reabrir depois).`
             : ""
         }
         confirmLabel="Sim, cancelar"
@@ -1963,7 +1963,7 @@ export default function ProjetosPage() {
                   <Count>{itens.length}</Count>
                 </ColumnHeader>
 
-                {itens.length === 0 && <EmptyColumn>Arraste um pedido para cá</EmptyColumn>}
+                {itens.length === 0 && <EmptyColumn>Arraste um projeto para cá</EmptyColumn>}
 
                 {itens.map((pedido) => {
                   const prazo = pedido.etapas[etapa.id] || {};
@@ -2127,7 +2127,7 @@ export default function ProjetosPage() {
               <CheckCircle2 size={ICONE.lg} />
             </ZonaIcone>
             <ZonaTexto>
-              Arraste um pedido para cá para marcá-lo como <strong>concluído</strong>.
+              Arraste um projeto para cá para marcá-lo como <strong>concluído</strong>.
             </ZonaTexto>
             <ZonaTexto>Ele sai do kanban e vai para a lista abaixo.</ZonaTexto>
           </ZonaConcluir>

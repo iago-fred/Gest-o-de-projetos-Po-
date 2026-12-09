@@ -118,6 +118,10 @@ class ProjectTagCreate(BaseModel):
     kind: ProjectTagKind
 
 
+class ProjectTagUpdate(BaseModel):
+    number: int = Field(gt=0)
+
+
 class ProjectOut(ORMModel):
     id: int
     name: str

@@ -370,3 +370,8 @@ export async function removerTagProjeto(pedidoId, tagId) {
   await api.delete(`/projects/${pedidoId}/tags/${tagId}`);
   return carregarProjeto(pedidoId);
 }
+
+export async function atualizarTagProjeto(pedidoId, tagId, numero) {
+  await api.patch(`/projects/${pedidoId}/tags/${tagId}`, { number: numero });
+  return carregarProjeto(pedidoId);
+}

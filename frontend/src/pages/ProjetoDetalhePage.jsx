@@ -25,6 +25,7 @@ import {
   ETAPAS,
   adicionarTagProjeto,
   alternarDocumentoConcluido,
+  atualizarTagProjeto,
   listPedidos,
   removerTagProjeto,
   toggleTarefaPedido,
@@ -653,6 +654,31 @@ export default function ProjetoDetalhePage() {
     }
   }
 
+  async function editarRevisao(tag) {
+    if (!gerenciar || salvandoTag) return;
+    const atual = Number(tag.numero) || 1;
+    const resposta = window.prompt(
+      `Número da revisão (atual R${String(atual).padStart(2, "0")}):`,
+      String(atual)
+    );
+    if (resposta === null) return;
+    const numero = Number(resposta);
+    if (!Number.isInteger(numero) || numero < 1) {
+      setErroTag("Informe um número de revisão inteiro e maior que zero.");
+      return;
+    }
+    setErroTag("");
+    setSalvandoTag(true);
+    try {
+      const atualizado = await atualizarTagProjeto(pedido.id, tag.id, numero);
+      if (atualizado) setPedido(atualizado);
+    } catch (falha) {
+      setErroTag(mensagemDeErro(falha, "Não foi possível editar a revisão."));
+    } finally {
+      setSalvandoTag(false);
+    }
+  }
+
   const tagsAtivas = (pedido.tags || []).filter((tag) => tag.ativo);
   const proximaRevisao =
     Math.max(
@@ -885,15 +911,28 @@ export default function ProjetoDetalhePage() {
                   <TagChip key={tag.id} $tipo={tag.tipo}>
                     {tag.label}
                     {gerenciar && (
-                      <TagRemover
-                        type="button"
-                        onClick={() => removerTag(tag.id)}
-                        disabled={salvandoTag || marcado || cancelado}
-                        aria-label={`Encerrar tag ${tag.label}`}
-                        title="Encerrar tag"
-                      >
-                        <X size={10} />
-                      </TagRemover>
+                      <>
+                        {tag.tipo === "revisao" && (
+                          <TagRemover
+                            type="button"
+                            onClick={() => editarRevisao(tag)}
+                            disabled={salvandoTag || marcado || cancelado}
+                            aria-label={`Editar número da ${tag.label}`}
+                            title="Editar número da revisão"
+                          >
+                            <Pencil size={10} />
+                          </TagRemover>
+                        )}
+                        <TagRemover
+                          type="button"
+                          onClick={() => removerTag(tag.id)}
+                          disabled={salvandoTag || marcado || cancelado}
+                          aria-label={`Encerrar tag ${tag.label}`}
+                          title="Encerrar tag"
+                        >
+                          <X size={10} />
+                        </TagRemover>
+                      </>
                     )}
                   </TagChip>
                 ))}
