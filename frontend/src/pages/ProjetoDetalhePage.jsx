@@ -240,28 +240,6 @@ const TagChip = styled.span`
         : "var(--success)"};
 `;
 
-const TagNumero = styled.input`
-  width: 34px;
-  padding: 1px 2px;
-  border: 1px solid rgba(0, 0, 0, 0.18);
-  border-radius: 6px;
-  background-color: rgba(255, 255, 255, 0.55);
-  color: inherit;
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-align: center;
-
-  &:focus {
-    outline: 2px solid var(--azul);
-    outline-offset: 1px;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-  }
-`;
-
 const TagRemover = styled.button`
   display: inline-flex;
   align-items: center;
@@ -441,39 +419,6 @@ function iniciais(nome = "") {
     .slice(0, 2)
     .map((parte) => parte[0].toUpperCase())
     .join("");
-}
-
-function EditorNumeroRevisao({ tag, disabled, onSalvar }) {
-  const [valor, setValor] = useState(String(tag.numero || 1).padStart(2, "0"));
-
-  function confirmar() {
-    const numero = Number(valor);
-    if (!Number.isInteger(numero) || numero < 1) {
-      setValor(String(tag.numero || 1).padStart(2, "0"));
-      return;
-    }
-    if (numero !== tag.numero) onSalvar(tag, numero);
-  }
-
-  return (
-    <TagNumero
-      type="text"
-      inputMode="numeric"
-      value={valor}
-      disabled={disabled}
-      aria-label="Número da revisão"
-      title="Digite o número da revisão e saia do campo para salvar"
-      onChange={(event) => setValor(event.target.value.replace(/\D/g, "").slice(0, 3))}
-      onBlur={confirmar}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          event.currentTarget.blur();
-        }
-      }}
-      onFocus={(event) => event.target.select()}
-    />
-  );
 }
 
 function TimelineProjeto({ pedido }) {
@@ -953,19 +898,7 @@ export default function ProjetoDetalhePage() {
               <TagLista>
                 {tagsAtivas.map((tag) => (
                   <TagChip key={tag.id} $tipo={tag.tipo}>
-                    {tag.tipo === "revisao" ? (
-                      <>
-                        <span>Revisão R</span>
-                        <EditorNumeroRevisao
-                          key={`${tag.id}-${tag.numero}`}
-                          tag={tag}
-                          disabled={salvandoTag || marcado || cancelado}
-                          onSalvar={salvarRevisao}
-                        />
-                      </>
-                    ) : (
-                      tag.label
-                    )}
+                    {tag.label}
                     {gerenciar && (
                       <>
                         {tag.tipo === "revisao" && (
