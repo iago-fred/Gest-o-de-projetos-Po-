@@ -157,15 +157,12 @@ def add_tag(db: Session, project: Project, kind: ProjectTagKind) -> Project:
             (tag for tag in project.tags if tag.kind == kind and tag.active),
             None,
         )
-        maior_numero = max(
-            (tag.number or 0 for tag in project.tags if tag.kind == kind),
-            default=0,
-        )
         if ativa is not None:
             ativa.ended_at = date.today()
-            proximo = max(maior_numero, ativa.number or 0) + 1
+            proximo = (ativa.number or 0) + 1
         else:
-            proximo = maior_numero + 1
+            # Sem revisão ativa, a sequência recomeça em R01 (cancelou a tag).
+            proximo = 1
         db.add(
             ProjectTag(
                 project_id=project.id,
@@ -188,7 +185,17 @@ def remove_tag(db: Session, project: Project, tag_id: int) -> Project:
     tag = next((item for item in project.tags if item.id == tag_id), None)
     if tag is None:
         raise NotFoundError("Tag não encontrada")
-    if tag.ended_at is None:
+    if tag.kind == ProjectTagKind.REVISAO and tag.active:
+        # Cancelar a revisão zera a sequência: o próximo clique começa em R01.
+        db.execute(
+            delete(ProjectTag).where(
+                ProjectTag.project_id == project.id,
+                ProjectTag.kind == ProjectTagKind.REVISAO,
+            )
+        )
+        db.commit()
+        db.expire(project)
+    elif tag.ended_at is None:
         tag.ended_at = date.today()
         db.commit()
         db.expire(project)

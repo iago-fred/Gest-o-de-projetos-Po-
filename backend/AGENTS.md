@@ -187,7 +187,8 @@ permissões acima e no README.
   habilitada; para trás, na última habilitada anterior. A mesma regra existe no
   `projetosService.js` (`resolverEtapaDestino`) para o card não “pular” na UI.
 - `project_tags` (`ProjectTag`): `suspenso`, `analise_cliente` (pausam o prazo) e `revisao`
-  (R01, R02...). Tags de pausa contam por **união de intervalos** (`Project.pause_days`), sem
+  (R01, R02...). Cancelar uma revisão ativa apaga todas as revisões do projeto e a sequência
+  recomeça em R01; tags de pausa contam por **união de intervalos** (`Project.pause_days`), sem
   contar dias sobrepostos; `ProjectStage.effective_end_date` soma esses dias às etapas não
   concluídas. Fechar tag preenche `ended_at` e preserva o histórico.
 - Endpoints: `POST /projects/{id}/tags` (só gestor; em `revisao` fecha a anterior e cria a

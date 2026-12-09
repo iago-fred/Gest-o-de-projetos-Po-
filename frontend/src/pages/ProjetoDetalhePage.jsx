@@ -673,13 +673,7 @@ export default function ProjetoDetalhePage() {
   }
 
   const tagsAtivas = (pedido.tags || []).filter((tag) => tag.ativo);
-  const proximaRevisao =
-    Math.max(
-      0,
-      ...(pedido.tags || [])
-        .filter((tag) => tag.tipo === "revisao")
-        .map((tag) => Number(tag.numero) || 0)
-    ) + 1;
+  const revisaoAtiva = tagsAtivas.find((tag) => tag.tipo === "revisao");
 
   return (
     <PageStack>
@@ -980,14 +974,16 @@ export default function ProjetoDetalhePage() {
                   <Plus size={ICONE.xs} />
                   Em análise com cliente
                 </TagBotao>
-                <TagBotao
-                  type="button"
-                  onClick={() => adicionarTag("revisao")}
-                  disabled={salvandoTag || marcado || cancelado}
-                >
-                  <Plus size={ICONE.xs} />
-                  Revisão R{String(proximaRevisao).padStart(2, "0")}
-                </TagBotao>
+                {!revisaoAtiva && (
+                  <TagBotao
+                    type="button"
+                    onClick={() => adicionarTag("revisao")}
+                    disabled={salvandoTag || marcado || cancelado}
+                  >
+                    <Plus size={ICONE.xs} />
+                    Revisão R01
+                  </TagBotao>
+                )}
               </TagAcoes>
             )}
             {erroTag && (

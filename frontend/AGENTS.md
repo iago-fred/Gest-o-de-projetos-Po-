@@ -150,7 +150,8 @@ Fonte única: `src/styles/designTokens.js` (importar sempre daqui, nunca número
 - **Tags:** página de detalhe mostra as tags ativas e, para gestor, botões Suspenso, Em análise
   com cliente e Revisão R01/R02... (`adicionarTagProjeto`/`removerTagProjeto`). A revisão ativa tem
   botões **−** e **+** para diminuir/aumentar o número (PATCH `number`); diminuir para um número já
-  existente desfaz o clique acidental. O card do kanban exibe as tags ativas. Pausas prorrogam o prazo em `pause_days`; a UI usa `fimEfetivo` para
+  existente desfaz o clique acidental. Cancelar a revisão (X) apaga a sequência e o próximo clique
+  começa em **R01**. O card do kanban exibe as tags ativas. Pausas prorrogam o prazo em `pause_days`; a UI usa `fimEfetivo` para
   atraso e datas.
 - **Timeline:** `TimelineProjeto` na página de detalhe mostra só `etapasHabilitadas`, com barras
   flex proporcionais à duração; preenchimento azul no tempo decorrido, verde quando concluída e

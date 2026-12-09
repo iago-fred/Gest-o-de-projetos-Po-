@@ -147,3 +147,23 @@ def test_revision_number_can_be_corrected_and_undo_an_accidental_click(client, a
         ).status_code
         == 403
     )
+
+
+def test_canceling_revision_resets_the_next_tag_to_r01(client, auth):
+    g = auth("gestor")
+    projeto = client.post("/projects", json={"name": "Reset revisão"}, headers=g).json()
+    client.post(f"/projects/{projeto['id']}/tags", json={"kind": "revisao"}, headers=g)
+    com_r02 = client.post(
+        f"/projects/{projeto['id']}/tags", json={"kind": "revisao"}, headers=g
+    ).json()
+    ativa = next(tag for tag in com_r02["tags"] if tag["active"])
+    assert ativa["number"] == 2
+
+    cancelada = client.delete(f"/projects/{projeto['id']}/tags/{ativa['id']}", headers=g).json()
+    assert all(tag["kind"] != "revisao" for tag in cancelada["tags"])
+
+    nova = client.post(
+        f"/projects/{projeto['id']}/tags", json={"kind": "revisao"}, headers=g
+    ).json()
+    ativa = next(tag for tag in nova["tags"] if tag["active"])
+    assert ativa["number"] == 1
