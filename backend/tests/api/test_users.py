@@ -56,15 +56,11 @@ def test_gestor_resets_another_user_password(client, auth):
     # O iat do JWT tem precisão de segundos; garante que o reset seja depois dele.
     time.sleep(1.1)
 
-    response = client.patch(
-        f"/users/{criado['id']}", json={"password": "senhaNova123"}, headers=g
-    )
+    response = client.patch(f"/users/{criado['id']}", json={"password": "senhaNova123"}, headers=g)
     assert response.status_code == 200, response.text
 
     assert (
-        client.post(
-            "/auth/login", data={"username": "carla", "password": "senha12345"}
-        ).status_code
+        client.post("/auth/login", data={"username": "carla", "password": "senha12345"}).status_code
         == 401
     )
     assert (
@@ -82,9 +78,7 @@ def test_empty_password_on_edit_keeps_current(client, auth):
     response = client.patch(f"/users/{criado['id']}", json={"password": ""}, headers=g)
     assert response.status_code == 200
     assert (
-        client.post(
-            "/auth/login", data={"username": "carla", "password": "senha12345"}
-        ).status_code
+        client.post("/auth/login", data={"username": "carla", "password": "senha12345"}).status_code
         == 200
     )
 
